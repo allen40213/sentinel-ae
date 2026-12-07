@@ -2,16 +2,17 @@
 
 ## Sentinel Accessibility Engine
 
-**A proposed local accessibility engine that preserves spatial context and helps people operate web and desktop interfaces.**
+**A proposed local accessibility engine for macOS, Windows, and Linux that preserves spatial context and helps people operate web and desktop interfaces.**
 
 Sentinel AE combines accessibility trees, screen capture, local OCR, and local vision models to answer two practical questions: **What is on this screen, and how can I complete my task?** It translates user intent into bounded actions with explicit state checks, accessible feedback, and confirmation before consequential changes.
 
 **Project owner:** [Allen Horn](https://github.com/allen40213)  
-**Status:** Architecture and product requirements. The engine has not yet been implemented or benchmarked.
+**Status:** Architecture and product requirements. The engine has not yet been implemented or benchmarked.  
+**Product goal:** Verified computer use and adaptive accessibility across **macOS, Windows, and Linux**. All three platforms are required for the first general release.
 
 ## Why this project exists
 
-Sequential speech is essential for many people, but complex visual interfaces can force users to hold layout and navigation context in working memory. Sentinel AE aims to reduce that burden through spatial summaries, direct navigation, persistent task context, and user-selected presentation modes. It supplements existing assistive technology, including VoiceOver.
+Sequential speech is essential for many people, but complex visual interfaces can force users to hold layout and navigation context in working memory. Sentinel AE aims to reduce that burden through spatial summaries, direct navigation, persistent task context, and user-selected presentation modes. It supplements existing assistive technology, including VoiceOver, NVDA, Narrator, and Orca.
 
 Descriptions preserve the application's original labels and distinguish observed content from inferred meaning. For example: “The navigation panel is on the left. The main panel contains three requests. The selected request has a Submit button at the lower right.”
 
@@ -19,7 +20,7 @@ Descriptions preserve the application's original labels and distinguish observed
 
 | Capability | Intended behavior |
 | --- | --- |
-| Dual stream introspection | Fuse macOS accessibility or browser DOM/AX structure with ScreenCaptureKit frames, Vision OCR, and local visual interpretation. |
+| Dual stream introspection | Fuse native accessibility or browser DOM/AX structure with platform screen capture, local OCR, and local visual interpretation on all three operating systems. |
 | Intent driven computer use | Turn a goal into an inspect, act, and verify workflow with bounded recovery. |
 | Accessibility adaptation | Offer spatial speech, high contrast focus, simplified steps, keyboard and switch access, and alternatives to dragging. |
 | Local recursive memory | Keep user-approved preferences, task checkpoints, and verified application recipes in a local vault. |
@@ -30,9 +31,9 @@ Descriptions preserve the application's original labels and distinguish observed
 ```mermaid
 flowchart TD
     User[User goal and preferences] --> Coordinator[Local Python coordinator]
-    Native[Native macOS bridge] --> Observation[Timestamped spatial scene graph]
+    Native[macOS AX / Windows UIA / Linux AT-SPI adapters] --> Observation[Timestamped spatial scene graph]
     Browser[Playwright and CDP] --> Observation
-    Vision[Vision OCR and local VLM] --> Observation
+    Vision[Platform capture, local OCR, and local VLM] --> Observation
     Observation --> Introspection[Introspection agent]
     Introspection --> Compliance[Compliance Mapping agent]
     Introspection --> Remediation[Remediation agent]
@@ -52,13 +53,22 @@ All four agent roles share structured contracts. Only the action broker can auth
 
 - [Product requirements and engineering handover](docs/PRD.md)
 - [Implementation roadmap and milestone gates](docs/ROADMAP.md)
+- [Platform support and adapter requirements](docs/PLATFORMS.md)
 - [Platform and inspection integration references](docs/REFERENCES.md)
 - [Instructions for coding assistants](AGENTS.md)
 - [Python dependency input](requirements.in)
 
 ## Development starting point
 
-The first implementation target is an Apple Silicon Mac, Python 3.11 or newer, a native Swift accessibility and capture helper, a local llama.cpp server with Metal acceleration, and a dedicated Chromium automation profile. The PRD defines setup commands, service contracts, confirmation behavior, and release criteria.
+The shared foundation is Python 3.11 or newer, an accessible Qt desktop interface, a local llama.cpp inference service, and a dedicated Chromium automation profile. Native adapters provide each operating system's accessibility, capture, input, and permission integration.
+
+| Platform | Accessibility and capture | Local inference |
+| --- | --- | --- |
+| macOS | AXUIElement, ScreenCaptureKit, and Vision OCR. | Metal acceleration on Apple Silicon, with a tested CPU fallback. |
+| Windows | UI Automation, Windows.Graphics.Capture, and local OCR. | Tested CPU baseline; CUDA or Vulkan acceleration on certified hardware. |
+| Linux | AT-SPI2, PipeWire capture through desktop portals on Wayland, and local OCR; a separately tested X11 adapter. | Tested CPU baseline; CUDA or Vulkan acceleration on certified hardware. |
+
+Platform development previews may arrive separately. A macOS-only preview does not satisfy the cross-platform product goal. The first general release requires verified browser and native desktop workflows on macOS, Windows, and a declared Linux desktop configuration.
 
 `requirements.in` describes the initial Python dependency set. It is not a validated release lock, and installing it does not produce a working Sentinel AE application. The first milestone must generate and verify a dependency lock on the selected macOS and Python versions.
 

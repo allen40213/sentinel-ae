@@ -7,6 +7,14 @@ Primary sources supporting platform choices and standards. The PRD contains Sent
 | [Apple AXUIElement](https://developer.apple.com/documentation/applicationservices/axuielement) | Native accessibility objects and supported actions. |
 | [Apple ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit) | Selected surface capture and stream configuration. |
 | [Apple Vision text recognition](https://developer.apple.com/documentation/vision/vnrecognizetextrequest) | Local OCR requests and recognition observations. |
+| [Microsoft UI Automation](https://learn.microsoft.com/en-us/windows/win32/winauto/entry-uiauto-win32) | Windows accessibility tree, events, and control patterns. |
+| [Windows screen capture](https://learn.microsoft.com/en-us/windows/apps/develop/media-authoring-processing/screen-capture) | Windows.Graphics.Capture and selected-surface capture. |
+| [Windows SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput) | Input dispatch and integrity restrictions. |
+| [AT-SPI2](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/) | Linux accessibility interfaces. |
+| [ScreenCast portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html) | User-mediated Linux capture and PipeWire streams. |
+| [RemoteDesktop portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.RemoteDesktop.html) | Granted input capabilities and combined capture sessions. |
+| [Qt accessibility](https://doc.qt.io/qt-6/accessible.html) | Shared UI accessibility and platform integration. |
+| [Tesseract installation](https://tesseract-ocr.github.io/tessdoc/Installation.html) | Local OCR engine and language-data requirements. |
 | [CDP Accessibility](https://chromedevtools.github.io/devtools-protocol/tot/Accessibility/) | Browser AX structure. |
 | [CDP DOMSnapshot](https://chromedevtools.github.io/devtools-protocol/tot/DOMSnapshot/) | DOM layout and selected computed styles. |
 | [Playwright auto-waiting](https://playwright.dev/python/docs/actionability) | Actionability checks and their limits. |

@@ -1,5 +1,5 @@
-# Initial dependency input; resolve and validate a hash lock on macOS arm64.
-# The native Swift bridge and separate llama.cpp server are not pip packages.
+# Shared dependency input; resolve a separate hash lock per OS/architecture.
+# Native platform helpers, Tesseract/language data, and llama.cpp are separate.
 pydantic>=2,<3
 fastapi>=0.115,<1
 uvicorn>=0.30,<1
@@ -10,3 +10,5 @@ numpy>=1.26
 PyYAML>=6,<7
 platformdirs>=4,<5
 watchdog>=4
+PySide6>=6.8,<7
+pytesseract>=0.3.13,<1

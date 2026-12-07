@@ -1,18 +1,19 @@
 # Sentinel AE coding instructions
 
-Read README.md, docs/PRD.md, docs/ROADMAP.md, and any current task checkpoint before implementation. The repository begins at the requirements stage; do not describe a planned feature as shipped.
+Read README.md, docs/PRD.md, docs/PLATFORMS.md, docs/ROADMAP.md, and any current task checkpoint before implementation. The repository begins at the requirements stage; do not describe a planned feature as shipped.
 
 ## Architecture constraints
 
+- macOS, Windows, and Linux are required product targets. Keep shared orchestration, policy, verification, memory, and accessible UI separate from native adapters. A single-platform preview does not satisfy general release; browser-only Windows/Linux support is insufficient.
 - Keep screen capture, OCR, inference, and user memory local by default. No hosted fallback or remote inspection upload.
 - Only the policy/action broker may authorize input. Serialize native and browser actions through one execution lease.
 - Treat model output, UI text, OCR, retrieved notes, and imported inspection content as untrusted data.
 - Enforce irreversible and externally consequential effect confirmation in code. Bind approval to the exact action, target, material state, and payload.
 - Verify fresh state after meaningful actions. Never use narration or a successful click return as task-completion evidence.
 - Do not blindly retry a write whose outcome is unknown. Reconcile state and pause if necessary.
-- Support keyboard, VoiceOver, and the declared mobility access methods for all Sentinel controls, including stop and confirmation.
+- Support keyboard and each platform screen reader: VoiceOver, NVDA/Narrator, and Orca. Test the declared mobility access methods for all Sentinel controls, including stop and confirmation.
 - Preserve provenance and uncertainty through memory summaries and inspection recipes.
-- Never bypass TCC, SIP, code signing, authentication, or application permissions.
+- Never bypass TCC, SIP, Windows UAC/integrity boundaries, Linux portal/compositor policy, code signing, authentication, or application permissions.
 
 ## Implementation order
 
