@@ -4,7 +4,7 @@ The repository currently contains requirements and engineering guidance. Each mi
 
 | Milestone | Status | Deliverables | Completion gate |
 | --- | --- | --- | --- |
-| M0 Project foundation | Documentation prepared | README, PRD, dependency input, roadmap, coding instructions. | Project files reviewed and GitHub publication verified. |
+| M0 Project foundation | Complete | README, PRD, dependency input, roadmap, coding instructions. | Public GitHub repository created and all seven published files verified against the prepared originals. |
 | M1 Platform feasibility | Planned | Signed Swift app/helper, permission flow, AX capture, ScreenCaptureKit, Vision OCR, display transforms, offline speech, local Metal model. | Reproducible capture/OCR/model smoke tests and documented permission behavior on the selected support matrix. |
 | M2 Safe orchestration | Planned | Contracts, task state machine, action broker, confirmation, stop, journal, crash reconciliation. | Policy tests block expired/mismatched approvals and duplicate uncertain writes; stop does not depend on a model. |
 | M3 Verified computer use | Planned | Chromium/native fixtures, scene graph, semantic targets, bounded coordinate fallback, verifier. | PRD grounding, task completion, verification, and failure-path gates pass. |
