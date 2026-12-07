@@ -1,0 +1,36 @@
+# Local state and user data
+work/
+SentinelVault/
+vault/
+evidence/
+captures/
+artifacts/
+profiles/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+
+# Credentials
+.env
+.env.*
+!.env.example
+config/*.key
+*.pem
+
+# Build and model artifacts
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+vendor/
+models/*
+!models/manifest.example.json
+*.gguf
+.DS_Store
