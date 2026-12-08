@@ -56,7 +56,7 @@ def test_live_atspi_workflow_exact_approval_single_submit(live):
     from sentinel_ae.state_machine import TaskState as S
 
     r, ad, eff = live
-    assert r.start(parse_request("Project=Apollo; Hours=8; submit")) == S.AWAITING_CONFIRMATION, r.message
+    assert r.start(parse_request("Project=Apollo; Hours=8; submit")) == S.AWAITING_CONFIRMATION, (r.message, [(s.step_id, s.status, s.note) for s in r.steps])
     assert not eff.exists()
     assert r.challenge.record_summary == "TE-3001: Draft"
     assert r.decide(True) == S.COMPLETED
