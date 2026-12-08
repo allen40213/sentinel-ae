@@ -7,7 +7,7 @@
 Sentinel AE combines accessibility trees, screen capture, local OCR, and local vision models to answer two practical questions: **What is on this screen, and how can I complete my task?** It translates user intent into bounded actions with explicit state checks, accessible feedback, and confirmation before consequential changes.
 
 **Project owner:** [Allen Horn](https://github.com/allen40213)  
-**Status:** Architecture and product requirements. The engine has not yet been implemented or benchmarked.  
+**Status:** Development preview (not a release). The shared core, policy broker, accessible Qt navigator, fixtures, browser adapter, and Linux X11 helper run and are tested on Linux; the macOS and Windows helpers are written but not yet built or validated on those systems. See [setup](docs/DEV_PREVIEW.md) and [per-OS status](docs/STATUS.md). Not benchmarked.  
 **Product goal:** Verified computer use and adaptive accessibility across **macOS, Windows, and Linux**. All three platforms are required for the first general release.
 
 ## Why this project exists
@@ -51,6 +51,9 @@ All four agent roles share structured contracts. Only the action broker can auth
 
 ## Project documents
 
+- [Development preview setup and run](docs/DEV_PREVIEW.md)
+- [Implementation status by OS](docs/STATUS.md)
+- [Architecture decisions](docs/adr/)
 - [Product requirements and engineering handover](docs/PRD.md)
 - [Implementation roadmap and milestone gates](docs/ROADMAP.md)
 - [Platform support and adapter requirements](docs/PLATFORMS.md)
@@ -70,7 +73,7 @@ The shared foundation is Python 3.11 or newer, an accessible Qt desktop interfac
 
 Platform development previews may arrive separately. A macOS-only preview does not satisfy the cross-platform product goal. The first general release requires verified browser and native desktop workflows on macOS, Windows, and a declared Linux desktop configuration.
 
-`requirements.in` describes the initial Python dependency set. It is not a validated release lock, and installing it does not produce a working Sentinel AE application. The first milestone must generate and verify a dependency lock on the selected macOS and Python versions.
+`requirements.in` describes the shared Python dependency set. Hash-pinned per-platform locks are in `requirements/` (Linux x86_64/aarch64, macOS arm64/x86_64, Windows x86_64, Python 3.11). Only the Linux x86_64 lock has been installed and tested so far; the locks are development locks, not validated release manifests.
 
 ## Privacy and control
 

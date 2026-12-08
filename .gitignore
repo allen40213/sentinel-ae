@@ -34,3 +34,4 @@ models/*
 !models/manifest.example.json
 *.gguf
 .DS_Store
+src/*.egg-info/
