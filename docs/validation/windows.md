@@ -42,7 +42,7 @@ commit `6c0c0ce` (see "Failures found and fixed").
 ```powershell
 # toolchain (once): choco install cmake visualstudio2022buildtools (VCTools workload + Windows SDK)
 py -3.11 -m venv .venv
-.venv\Scripts\python -m pip install --require-hashes -r requirements\windows.lock
+.venv\Scripts\python -m pip install --require-hashes -r requirements\lock-windows-x86_64-py311.txt
 .venv\Scripts\python -m pip install --no-deps -e .
 cmake -S native/windows -B native/windows/build
 cmake --build native/windows/build --config Release
