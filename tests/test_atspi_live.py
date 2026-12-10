@@ -52,6 +52,8 @@ def live(tmp_path):
         r.events.append((kind, _brief(payload)))
         if r.events[-1][1]:
             print(kind, r.events[-1][1], flush=True)  # shown in full by pytest on failure
+        if kind == "verification" and r.obs is not None:
+            print("nodes", [(n.node_id, n.role, n.name, n.value, n.source_ref) for n in r.obs.nodes], flush=True)
     r.on_event = on_event
     yield r, ad, eff
     ad.close()
