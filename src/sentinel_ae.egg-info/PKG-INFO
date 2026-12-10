@@ -1,0 +1,6 @@
+Metadata-Version: 2.4
+Name: sentinel-ae
+Version: 0.0.1
+Summary: Sentinel Accessibility Engine (design stage; safety core only)
+Requires-Python: >=3.11
+Requires-Dist: pydantic<3,>=2

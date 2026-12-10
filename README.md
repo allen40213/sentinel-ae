@@ -7,7 +7,7 @@
 Sentinel AE combines accessibility trees, screen capture, local OCR, and local vision models to answer two practical questions: **What is on this screen, and how can I complete my task?** It translates user intent into bounded actions with explicit state checks, accessible feedback, and confirmation before consequential changes.
 
 **Project owner:** [Allen Horn](https://github.com/allen40213)  
-**Status:** Architecture and product requirements. The engine has not yet been implemented or benchmarked.  
+**Status:** Architecture and product requirements, plus an early platform-independent safety core (`src/sentinel_ae/core`: contracts, risk policy, approval binding, input lease, model-free stop, task state machine, action journal) with a model-free test suite. No native adapter, browser adapter, model, or user interface exists yet, and nothing has been benchmarked.  
 **Product goal:** Verified computer use and adaptive accessibility across **macOS, Windows, and Linux**. All three platforms are required for the first general release.
 
 ## Why this project exists

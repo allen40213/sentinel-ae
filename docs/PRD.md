@@ -1,7 +1,7 @@
 # Sentinel AE Product Requirements
 
-Version 0.2
-Date December 7, 2026  
+Version 0.3
+Date December 10, 2026  
 Product owner Allen Horn  
 Status Proposed architecture and engineering handover
 
@@ -75,6 +75,8 @@ Model output is a proposal. Determinism applies to schema validation, policy dec
 
 There MUST be one serialized writer across desktop and browser input. Agent workers may inspect concurrently within bounded budgets, but they cannot independently move focus, type, or dispatch actions. The coordinator acquires an exclusive execution lease, and the native helper independently enforces that lease. Explicit takeover, detected user input, or unexpected focus/state changes pause queued actions and force reconciliation. The lease serializes Sentinel's writers; it does not physically exclude the human. Backends that cannot observe global user input MUST disclose that limit and use explicit control sessions, accessible stop, and single-step revalidation.
 
+**Input and focus attribution.** Focus changes and user input MUST be attributed before they trigger a pause. Three sources are distinguished: (1) Sentinel's own windows (confirmation, task navigator, stop); (2) the controlled target surface; and (3) any other surface. Reading, navigating, and answering a Sentinel confirmation with a keyboard, screen reader, switch, or voice is source 1 and MUST NOT pause the task or invalidate the pending approval by itself. Focus that leaves the target because Sentinel raised its own window is expected; before dispatch, the broker reacquires target state and restores target focus through a verified step, and only a change to the target's material state invalidates approval. Input to the target or another surface during an active lease pauses queued actions. Where a backend cannot attribute the source of an event, treat it as target input and pause. See [ADR 0002](decisions/0002-input-and-focus-attribution.md).
+
 ### Required platform adapters
 
 | Platform | Structural access | Screen capture and OCR | Input and principal limits |
@@ -88,7 +90,7 @@ Windows UI Automation supplies programmatic interface access; Windows.Graphics.C
 
 Linux uses the accessibility bus for AT-SPI and user-mediated desktop portals for Wayland capture/input. Portal backend support varies; session startup, cancellation, permission revocation, stream IDs, and granted device capabilities must be observed rather than assumed. See [AT-SPI2](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/), [ScreenCast portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html), and [RemoteDesktop portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.RemoteDesktop.html).
 
-All backends MUST expose the same capability contract: `structural_read`, `semantic_action`, `screen_capture`, `pointer_input`, `keyboard_input`, `focus_observation`, `user_input_observation`, `overlay`, and `offline_speech`, each with supported/denied/unavailable status and a reason. Unavailable optional features receive an accessible alternative. A platform cannot be certified for general release unless the required native and browser workflows pass. Detailed packaging and support requirements are in [Platform support](PLATFORMS.md).
+All backends MUST expose the same capability contract: `structural_read`, `semantic_action`, `screen_capture`, `pointer_input`, `keyboard_input`, `focus_observation`, `user_input_observation`, `input_source_attribution`, `global_shortcut`, `overlay`, and `offline_speech`, each with supported/denied/unavailable status and a reason. Unavailable optional features receive an accessible alternative. A platform cannot be certified for general release unless the required native and browser workflows pass. Detailed packaging and support requirements are in [Platform support](PLATFORMS.md).
 
 ## Dual stream introspection
 
@@ -134,6 +136,8 @@ Every envelope MUST contain `schema_version`, `task_id`, `event_id`, monotonic c
 | SceneNode | Observation-scoped ID, original role/name, source, bounds and coordinate space, parent, relation edges, state, sensitivity, capabilities, confidence components, and conflicts. |
 | Goal | Original request, normalized objective, success predicates, scope, excluded effects, user constraints, and expiry. |
 | ActionPlan | Plan revision, ordered steps, observation dependencies, typed parameters, target alternatives, pre/postconditions, expected effects, retry budget, deadline, and approval classification. |
+| ApprovalChallenge | Challenge ID, single-use nonce, task ID, plan revision, step ID, approval digest over the canonical action, parameters, resolved target identity, and material state digest; human-readable summary (action, affected record or recipient, reviewed values, expected consequence); issue and expiry times on the monotonic clock; the modality that presented it; and its terminal state (`pending`, `approved`, `declined`, `expired`, `invalidated`, `consumed`). |
+| ApprovalDecision | Challenge ID, nonce echo, decision (`approve` or `decline`), input source attributed to Sentinel's own UI, and receipt time. Any other source, a mismatched nonce, a second use, or arrival after expiry is rejected. |
 | ActionReceipt | Dispatch ticket, backend, target resolved at dispatch, start/end times, result or transport failure, and known/unknown effect status. |
 | VerificationResult | Predicate IDs, new observation IDs, expected/observed differences, pass/fail/unknown, forbidden effects, and next allowed transition. |
 | AccessibilityFinding | Rule pack/version, criterion, applicable surface, source evidence, evaluator, observed failure or potential issue, remediation options, and manual review requirement. |
@@ -275,7 +279,7 @@ These are product accommodations informed by [W3C supplemental cognitive accessi
 - Offer optional pointer dwell with configurable 500–2000 ms activation and a visible cancel path. Keep dwell disabled for irreversible actions; route them through the accessible confirmation interface.
 - Replace drag operations with select-source/select-destination or semantic alternatives when the target application permits them. If no reliable alternative exists, explain the limitation and pause.
 - In Sentinel UI, target controls SHOULD be at least 44 by 44 logical points, with spacing and adjustable text. Larger proxy controls do not make the underlying application conformant.
-- Stop and cancel MUST work through a persistent button, a remappable shortcut, and the configured assistive input method. An emergency stop cancels queued dispatches and releases held modifiers or mouse buttons without invoking the model.
+- Stop and cancel MUST work through a persistent button, a remappable shortcut, and the configured assistive input method. An emergency stop cancels queued dispatches and releases held modifiers or mouse buttons without invoking the model. Where the platform does not permit a global shortcut (for example a Wayland compositor without a granted GlobalShortcuts portal binding), Sentinel MUST disclose the `global_shortcut` capability as denied or unavailable and keep an always-available stop control: a persistent, focus-reachable stop button in the task panel, and, where a portal input session is active, closing that session from the system's portal indicator also stops dispatch. A platform cannot be certified while no stop path reachable by the declared assistive input method exists.
 
 ### Standards mapping
 
@@ -411,7 +415,7 @@ For desktop input, native helpers SHOULD prefer AX, UIA, or AT-SPI semantic oper
 | Item | Initial requirement |
 | --- | --- |
 | OS | macOS 14 or newer proposed floor; a currently supported Windows 11 build; Ubuntu 24.04 LTS GNOME Wayland as the first Linux target, plus a separately certified X11 configuration. Pin actual OS/compositor builds before pilot. |
-| Hardware | Apple Silicon for the initial macOS certificate; x86-64 for initial Windows/Linux certificates. Proposed reference memory is 32 GB and 30 GB free storage. CPU inference is required; accelerator support is separately certified. |
+| Hardware | Apple Silicon for the initial macOS certificate; x86-64 for initial Windows/Linux certificates. Proposed reference memory is 32 GB and 30 GB free storage for the full vision tier. CPU inference is required; accelerator support is separately certified. A lower **structural tier** (proposed 8–16 GB) SHOULD be certified: structural description, verified semantic actions, stop, confirmation, and memory work without a vision model, and vision features report `unavailable` with an accessible explanation. Many people who need this tool will not own a 32 GB machine. |
 | Python | 3.11 minimum; pin Python 3.12 per OS/architecture for initial reproducible builds. |
 | Native toolchain | macOS Swift/Xcode SDK; Windows C++/WinRT and Windows SDK; Linux Rust helper with D-Bus/PipeWire/AT-SPI integration and pinned system development libraries; CMake for llama.cpp. |
 | Models | Local GGUF language model and a supported VLM with its exact matching projector where required; license, revision, hashes, prompt template, context limits, and backend commit recorded in `models/manifest.json`. |
@@ -425,7 +429,7 @@ Model size is selected through evaluation rather than assumed from a parameter c
 
 ### Python dependency groups
 
-`requirements.in` in the repository contains the initial shared dependencies: Pydantic for contracts, FastAPI/Uvicorn for the optional local development API, HTTPX for local inference transport, PySide6 for accessible desktop controls, Pillow/NumPy for bounded image preparation, PyYAML for validated recipe/front-matter loading, platformdirs for storage paths, and watchdog for vault changes. `pytesseract` wraps the separately installed local OCR engine on Windows/Linux. Python's `asyncio`, `sqlite3`, `hashlib`, and `hmac` cover scheduling, indexes, digests, and local journal integrity.
+`requirements.in` in the repository contains the initial shared runtime dependencies: Pydantic for contracts, HTTPX for local inference transport, PySide6 for accessible desktop controls, Pillow/NumPy for bounded image preparation, PyYAML for validated recipe/front-matter loading, platformdirs for storage paths, and watchdog for vault changes. FastAPI/Uvicorn for the optional local development API and pytest are in `requirements-dev.in` and are excluded from release builds. `pytesseract` wraps the separately installed local OCR engine on Windows/Linux. Python's `asyncio`, `sqlite3`, `hashlib`, and `hmac` cover scheduling, indexes, digests, and local journal integrity.
 
 PyObjC can prototype Apple framework calls using `pyobjc-core`, `pyobjc-framework-Cocoa`, `pyobjc-framework-ApplicationServices`, `pyobjc-framework-Quartz`, `pyobjc-framework-ScreenCaptureKit`, and `pyobjc-framework-Vision`. All PyObjC packages must resolve to a compatible release family. The production bridge remains native so capture callbacks, run loops, window behavior, and app identity can be controlled explicitly. The [ScreenCaptureKit](https://pypi.org/project/pyobjc-framework-ScreenCaptureKit/) and [Vision](https://pypi.org/project/pyobjc-framework-Vision/) wrappers are available Python packages.
 
@@ -538,8 +542,8 @@ Set a pilot hypothesis of a 20% median reduction in reported workload for the se
 
 ## Engineering sequence and deliverables
 
-1. **Platform feasibility on all three operating systems:** shared accessible shell; macOS AX/ScreenCaptureKit/Vision; Windows UIA/GraphicsCapture/local OCR; Linux AT-SPI/portal/PipeWire/local OCR; coordinate, consent, offline speech, and CPU/accelerator model smoke tests.
-2. **Contracts and broker:** typed envelopes, one writer, state machine, effect classification, approval binding, stop path, durable journal, and safe crash reconciliation before autonomous input.
+1. **Contracts and broker (started first, platform-independent):** typed envelopes, one writer, state machine, effect classification, approval binding, stop path, durable journal, and safe crash reconciliation before autonomous input. See [ADR 0001](decisions/0001-safety-core-before-native-feasibility.md).
+2. **Platform feasibility on all three operating systems (in parallel):** shared accessible shell; macOS AX/ScreenCaptureKit/Vision; Windows UIA/GraphicsCapture/local OCR; Linux AT-SPI/portal/PipeWire/local OCR; coordinate, consent, offline speech, and CPU/accelerator model smoke tests. Native adapters connect to the broker contracts from step 1.
 3. **Browser and native workflows on all three operating systems:** scene fusion, semantic actions, independent verification, bounded fallback, and platform fixtures. No platform is deferred beyond the general release gate.
 4. **Adaptive presentation and memory:** accessible navigator, preference controls, approved vault persistence, interruption checkpoints, and participant evaluation.
 5. **Enterprise inspection:** capability-negotiated local adapters, evidence import, hook maps, versioned recipes, and authorized test-system qualification.
