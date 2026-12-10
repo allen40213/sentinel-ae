@@ -139,7 +139,9 @@ class Helper {
     json caps = json::array({
       cap("structural_read", true, "UI Automation (same or lower integrity targets only; UIPI enforced)", ""),
       cap("semantic_action", true, "UIA Invoke/Value/SetFocus patterns", ""),
-      cap("screen_capture", wgc, "Windows.Graphics.Capture (system capture border shown)", "Windows.Graphics.Capture not supported on this build"),
+      cap("screen_capture", wgc, std::string("Windows.Graphics.Capture (system capture border shown); ") +
+          (ocr ? "Windows.Media.Ocr available for a user-profile language" : "no installed Windows.Media.Ocr language"),
+          "Windows.Graphics.Capture not supported on this build"),
       cap("pointer_input", false, "", "coordinate SendInput not enabled in this preview; semantic UIA actions only"),
       cap("keyboard_input", true, "SendInput for allowlisted keys to the focused element (UIPI applies)", ""),
       cap("focus_observation", true, "IUIAutomation::GetFocusedElement (polled)", ""),
@@ -147,9 +149,8 @@ class Helper {
       cap("overlay", false, "", "no overlay; the accessible task panel is the indicator"),
       cap("offline_speech", false, "", "provided by the Sentinel shell"),
     });
-    json r = {{"backend", "windows-uia"}, {"os_family", "windows"}, {"session", "desktop"}, {"is_fixture", false}, {"capabilities", caps}};
-    r["local_ocr"] = ocr ? "Windows.Media.Ocr available for a user-profile language" : "no installed OCR language";
-    return r;
+    // CapabilityReport is a strict schema: extra keys make the whole report invalid on the coordinator side.
+    return {{"backend", "windows-uia"}, {"os_family", "windows"}, {"session", "desktop"}, {"is_fixture", false}, {"capabilities", caps}};
   }
 
   HWND find_window(const json& target) {
@@ -159,7 +160,14 @@ class Helper {
       if (!IsWindowVisible(h)) return TRUE;
       DWORD pid = 0; GetWindowThreadProcessId(h, &pid);
       wchar_t buf[512]{}; GetWindowTextW(h, buf, 511);
-      if ((c->pid && pid == c->pid) || (!c->title.empty() && c->title == buf)) { c->found = h; return FALSE; }
+      // A pid is authoritative: never fall back to a same-titled window of another process.
+      if (c->pid) {
+        if (pid != c->pid) return TRUE;
+        if (!c->found) c->found = h;
+        if (c->title.empty() || c->title == buf) { c->found = h; return FALSE; }
+        return TRUE;
+      }
+      if (!c->title.empty() && c->title == buf) { c->found = h; return FALSE; }
       return TRUE;
     }, reinterpret_cast<LPARAM>(&ctx));
     return ctx.found;
@@ -248,7 +256,7 @@ class Helper {
                      t.at("lease_token").get<std::string>() + "|" + num(t.at("lease_epoch")) + "|" +
                      num(t.at("issued_ns")) + "|" + num(t.at("expires_ns")) + "|" + (t.value("idempotent", false) ? "1" : "0");
     std::string expect = hmac_sha256_hex(key_, in), given = t.value("mac", "");
-    unsigned diff = expect.size() ^ given.size();
+    size_t diff = expect.size() ^ given.size();
     for (size_t i = 0; i < expect.size() && i < given.size(); ++i) diff |= (unsigned)(expect[i] ^ given[i]);
     if (diff) throw HelperError("PermissionError: ticket MAC invalid");
     if (!lease_ || lease_->first != t.at("lease_token").get<std::string>() || lease_->second != t.at("lease_epoch").get<long long>())
@@ -294,7 +302,7 @@ class Helper {
   }
 
   void send_key(const std::string& key) {
-    static const std::map<std::string, WORD> vk = {{"Tab", VK_TAB}, {"Enter", VK_RETURN}, {"Return", VK_RETURN}, {"Space", VK_SPACE},
+    static const std::map<std::string, int> vk = {{"Tab", VK_TAB}, {"Enter", VK_RETURN}, {"Return", VK_RETURN}, {"Space", VK_SPACE},
       {"Escape", VK_ESCAPE}, {"Up", VK_UP}, {"Down", VK_DOWN}, {"Left", VK_LEFT}, {"Right", VK_RIGHT}, {"Home", VK_HOME},
       {"End", VK_END}, {"PageUp", VK_PRIOR}, {"PageDown", VK_NEXT}};
     std::string base = key; bool shift = false;
@@ -303,14 +311,15 @@ class Helper {
     std::vector<INPUT> in;
     auto add = [&](WORD k, bool up) { INPUT i{}; i.type = INPUT_KEYBOARD; i.ki.wVk = k; i.ki.dwFlags = up ? KEYEVENTF_KEYUP : 0; in.push_back(i); };
     if (shift) add(VK_SHIFT, false);
-    add(f->second, false); add(f->second, true);
+    const WORD code = static_cast<WORD>(f->second);
+    add(code, false); add(code, true);
     if (shift) add(VK_SHIFT, true);
     if (SendInput((UINT)in.size(), in.data(), sizeof(INPUT)) != in.size()) throw HelperError("PermissionError: SendInput blocked (UIPI or secure desktop)");
   }
 
   void release_all_input() {
     std::vector<INPUT> in;
-    for (WORD k : {VK_SHIFT, VK_CONTROL, VK_MENU, VK_LWIN, VK_RWIN}) { INPUT i{}; i.type = INPUT_KEYBOARD; i.ki.wVk = k; i.ki.dwFlags = KEYEVENTF_KEYUP; in.push_back(i); }
+    for (int k : {VK_SHIFT, VK_CONTROL, VK_MENU, VK_LWIN, VK_RWIN}) { INPUT i{}; i.type = INPUT_KEYBOARD; i.ki.wVk = static_cast<WORD>(k); i.ki.dwFlags = KEYEVENTF_KEYUP; in.push_back(i); }
     for (DWORD f : {MOUSEEVENTF_LEFTUP, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_MIDDLEUP}) { INPUT i{}; i.type = INPUT_MOUSE; i.mi.dwFlags = f; in.push_back(i); }
     SendInput((UINT)in.size(), in.data(), sizeof(INPUT));
   }

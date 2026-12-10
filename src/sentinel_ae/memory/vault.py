@@ -14,6 +14,7 @@ import re
 import shutil
 import sqlite3
 import subprocess
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -73,15 +74,27 @@ def _now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
+def _retry_sharing_violation(fn: Any, attempts: int = 20) -> Any:
+    """On Windows, os.replace onto a file another thread has open (or an open racing that replace)
+    fails with PermissionError; both are transient, so retry briefly."""
+    for i in range(attempts):
+        try:
+            return fn()
+        except PermissionError:
+            if os.name != "nt" or i == attempts - 1:
+                raise
+            time.sleep(0.01)
+
+
 def _write_md(path: Path, meta: dict[str, Any], body: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text("---\n" + yaml.safe_dump(meta, sort_keys=True) + "---\n" + body, encoding="utf-8")
-    os.replace(tmp, path)
+    _retry_sharing_violation(lambda: os.replace(tmp, path))
 
 
 def _read_md(path: Path) -> tuple[dict[str, Any], str]:
-    text = path.read_text(encoding="utf-8")
+    text = _retry_sharing_violation(lambda: path.read_text(encoding="utf-8"))
     if not text.startswith("---\n"):
         raise ValueError(f"{path} has no front matter")
     _, fm, body = text.split("---\n", 2)
