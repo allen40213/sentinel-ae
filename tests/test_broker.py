@@ -56,6 +56,31 @@ def test_state_change_after_approval_invalidates_it(broker, fixture, lease):
     assert "Changed since approval" in a.reason
 
 
+def test_focus_moving_to_sentinel_confirmation_keeps_approval(broker, fixture, lease, service):
+    """ADR 0005: a screen-reader user reading Sentinel's confirmation moves focus
+    away from the target. That alone must not void the approval."""
+    obs, plan = plan_for(fixture, "submit")
+    st = submit_step(plan)
+    ch = auth(broker, plan, st, obs, lease).challenge
+    approve(broker, ch)
+    fixture.focus = None  # target app lost keyboard focus to Sentinel's window
+    a = auth(broker, plan, st, fixture.observe("task-1"), lease, ch.challenge_id)
+    assert a.decision == "allow", a.reason
+    assert Executor(broker).execute(a, st, fixture).effect == EffectStatus.KNOWN_OK
+    assert len(service.submissions) == 1
+
+
+def test_focus_excluded_but_values_still_bind(broker, fixture, lease):
+    obs, plan = plan_for(fixture, "submit")
+    st = submit_step(plan)
+    ch = auth(broker, plan, st, obs, lease).challenge
+    approve(broker, ch)
+    fixture.focus = None
+    fixture.mutate_record_value("hours", "80")
+    a = auth(broker, plan, st, fixture.observe("task-1"), lease, ch.challenge_id)
+    assert a.decision == "need_approval" and "Changed since approval" in a.reason
+
+
 def test_payload_change_after_approval_invalidates_it(broker, fixture, lease):
     fixture.mutate_record_value("project", "Apollo")
     obs, plan = plan_for(fixture, "Project=Apollo; submit")
@@ -134,6 +159,19 @@ def test_disallowed_params_and_keys_blocked(broker, fixture, lease):
     k = s.model_copy(update={"kind": ActionKind.KEY, "params": {"key": "Ctrl+Alt+Delete"}})
     plan.steps.append(k)
     assert "allowlisted" in auth(broker, plan, k, obs, lease).reason
+
+
+def test_native_key_needs_target_focus(broker, fixture, lease):
+    """ADR 0005: native keys go to whatever has OS focus, which may be Sentinel's
+    own confirmation window. Keys are sent only when the target is focused."""
+    obs, plan = plan_for(fixture, "Project=Apollo")
+    k = plan.steps[0].model_copy(update={"step_id": "tab", "kind": ActionKind.KEY, "params": {"key": "Tab"}})
+    plan.steps.append(k)
+    fixture.focus = None
+    a = auth(broker, plan, k, fixture.observe("task-1"), lease)
+    assert a.decision == "block" and "focus" in a.reason.lower()
+    fixture.focus = a.node.node_id  # a FOCUS step moved focus back to the target
+    assert auth(broker, plan, k, fixture.observe("task-1"), lease).decision == "allow"
 
 
 def test_coordinate_action_needs_fresh_frame(broker, fixture, lease, clock):

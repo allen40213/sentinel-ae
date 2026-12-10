@@ -223,6 +223,11 @@ class PermissionState(Strict):
     input: CapabilityStatus = CapabilityStatus.UNAVAILABLE
 
 
+# States that change whenever the user moves to Sentinel's own UI. Not material
+# to what the user approved; see Observation.material_digest and ADR 0005.
+TRANSIENT_FOCUS_STATES = frozenset({"focused", "active"})
+
+
 class Observation(Envelope):
     observation_id: str = Field(default_factory=lambda: new_id("obs"), max_length=128)
     os_family: str = Field(max_length=16)
@@ -254,9 +259,16 @@ class Observation(Envelope):
         return None
 
     def material_digest(self) -> str:
-        """Digest of state material to approvals: roles, names, values, states, records."""
+        """Digest of state material to approvals: roles, names, values, states, records.
+
+        Keyboard focus and window activation are excluded (ADR 0005): reading and
+        answering Sentinel's own confirmation with a screen reader, keyboard, or
+        switch moves focus away from the target, and that alone must not void the
+        approval. The broker restores and re-checks target focus before dispatch.
+        """
         material = [
-            (n.role, n.name, n.container_name, n.value if n.sensitivity == Sensitivity.NORMAL else "<protected>", sorted(n.states))
+            (n.role, n.name, n.container_name, n.value if n.sensitivity == Sensitivity.NORMAL else "<protected>",
+             sorted(s for s in n.states if s not in TRANSIENT_FOCUS_STATES))
             for n in sorted(self.nodes, key=lambda n: (n.container_name, n.role, n.name, n.node_id))
         ]
         return canonical_digest({"app": self.app_identity, "nodes": material, "records": self.records})

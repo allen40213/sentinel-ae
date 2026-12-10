@@ -7,6 +7,12 @@ Status Proposed architecture and engineering handover
 
 ## Product objective and scope
 
+### Experience vision
+
+The product owner's direction: Sentinel should feel like a cross between Jarvis and the operating system in the film *Her*. From Jarvis it takes capability: it understands the whole screen, takes real action across applications, and keeps working on a goal across steps and interruptions. From *Her* it takes the relationship: a warm, natural, voice-first companion that speaks like a person, remembers what the user has chosen to share, adapts to how they like to work, and never makes them feel they are operating a machine.
+
+That warmth must never weaken the safety model. The companion still asks in plain words before anything consequential, stops the moment the user says so, says honestly when it is unsure, and never presents a guess as a fact. Personality lives in the presentation and dialogue layer; the broker, approvals, and verification stay deterministic and model-free.
+
 Sentinel AE, the Sentinel Accessibility Engine, is a local accessibility intelligence framework for understanding and operating web and desktop interfaces on **macOS, Windows, and Linux**. All three operating systems are part of the core product goal. It preserves relationships between controls, content, regions, and task state so users can navigate by intent and spatial context.
 
 The product addresses the cognitive effort involved in reconstructing a two dimensional interface from sequential descriptions. Static alternative text and application labels remain useful evidence, but descriptions must also express context, relationships, and uncertainty. The engine must preserve original labels and offer task-relevant explanations without treating model interpretations as facts.
@@ -134,6 +140,8 @@ Every envelope MUST contain `schema_version`, `task_id`, `event_id`, monotonic c
 | SceneNode | Observation-scoped ID, original role/name, source, bounds and coordinate space, parent, relation edges, state, sensitivity, capabilities, confidence components, and conflicts. |
 | Goal | Original request, normalized objective, success predicates, scope, excluded effects, user constraints, and expiry. |
 | ActionPlan | Plan revision, ordered steps, observation dependencies, typed parameters, target alternatives, pre/postconditions, expected effects, retry budget, deadline, and approval classification. |
+| ApprovalChallenge | Challenge and task IDs, plan revision, step ID, approval digest, single-use nonce, monotonic issue/expiry, and the plain-language action, target, record, reviewed values, and consequence shown to the user. Keyboard focus and window activation are not part of the digest ([ADR 0005](adr/0005-focus-is-not-approval-material.md)). |
+| ApprovalDecision | Challenge ID, nonce echo, approve or decline, and the modality used. No response or timeout is a decision. |
 | ActionReceipt | Dispatch ticket, backend, target resolved at dispatch, start/end times, result or transport failure, and known/unknown effect status. |
 | VerificationResult | Predicate IDs, new observation IDs, expected/observed differences, pass/fail/unknown, forbidden effects, and next allowed transition. |
 | AccessibilityFinding | Rule pack/version, criterion, applicable surface, source evidence, evaluator, observed failure or potential issue, remediation options, and manual review requirement. |
@@ -275,7 +283,7 @@ These are product accommodations informed by [W3C supplemental cognitive accessi
 - Offer optional pointer dwell with configurable 500–2000 ms activation and a visible cancel path. Keep dwell disabled for irreversible actions; route them through the accessible confirmation interface.
 - Replace drag operations with select-source/select-destination or semantic alternatives when the target application permits them. If no reliable alternative exists, explain the limitation and pause.
 - In Sentinel UI, target controls SHOULD be at least 44 by 44 logical points, with spacing and adjustable text. Larger proxy controls do not make the underlying application conformant.
-- Stop and cancel MUST work through a persistent button, a remappable shortcut, and the configured assistive input method. An emergency stop cancels queued dispatches and releases held modifiers or mouse buttons without invoking the model.
+- Stop and cancel MUST work through a persistent button, a remappable shortcut, and the configured assistive input method. An emergency stop cancels queued dispatches and releases held modifiers or mouse buttons without invoking the model. Stop MUST be reachable while the user is in the target application, not only from Sentinel's window. Where the platform refuses a global shortcut (for example a Wayland desktop without the GlobalShortcuts portal), Sentinel reports `global_shortcut` as unavailable and provides an always-reachable stop control instead ([ADR 0006](adr/0006-stop-must-be-reachable-from-the-target.md)).
 
 ### Standards mapping
 
@@ -411,7 +419,7 @@ For desktop input, native helpers SHOULD prefer AX, UIA, or AT-SPI semantic oper
 | Item | Initial requirement |
 | --- | --- |
 | OS | macOS 14 or newer proposed floor; a currently supported Windows 11 build; Ubuntu 24.04 LTS GNOME Wayland as the first Linux target, plus a separately certified X11 configuration. Pin actual OS/compositor builds before pilot. |
-| Hardware | Apple Silicon for the initial macOS certificate; x86-64 for initial Windows/Linux certificates. Proposed reference memory is 32 GB and 30 GB free storage. CPU inference is required; accelerator support is separately certified. |
+| Hardware | Apple Silicon for the initial macOS certificate; x86-64 for initial Windows/Linux certificates. Proposed reference memory is 32 GB and 30 GB free storage for the full vision tier. CPU inference is required; accelerator support is separately certified. A lower **structural tier** (proposed 8–16 GB) SHOULD be certified: structural description, verified semantic actions, stop, confirmation, and memory work without a vision model, and vision features report `unavailable` with a plain explanation. Many people who need this tool will not own a 32 GB machine. |
 | Python | 3.11 minimum; pin Python 3.12 per OS/architecture for initial reproducible builds. |
 | Native toolchain | macOS Swift/Xcode SDK; Windows C++/WinRT and Windows SDK; Linux Rust helper with D-Bus/PipeWire/AT-SPI integration and pinned system development libraries; CMake for llama.cpp. |
 | Models | Local GGUF language model and a supported VLM with its exact matching projector where required; license, revision, hashes, prompt template, context limits, and backend commit recorded in `models/manifest.json`. |
