@@ -8,6 +8,12 @@ Test host for every result below: Ubuntu 22.04.5 LTS x86_64 (kernel 6.8, AWS VM)
 Python 3.12.16, PySide6 6.12.1, Playwright 1.65.3 with Chromium build 1255 (headless shell),
 Tesseract 4.1.1, AT-SPI2 via a private D-Bus session. No macOS, Windows, or Wayland machine was available.
 
+GitHub Actions (PR CI, hosted runners): Ubuntu 24.04 runs the full suite and the live AT-SPI/X11 tests under
+Xvfb with Python 3.11; Windows Server 2022 runs the Python suite (live AT-SPI and Tesseract tests skip) and
+builds the C++/WinRT helper with MSVC, then checks its stdio hello/capability handshake. That handshake is the
+only Windows helper evidence: it has not observed or acted on a real application. The macOS jobs were skipped
+by GitHub, so the Swift helper has never been compiled.
+
 ## Shared core (OS-independent Python)
 
 | Area | Status | Evidence |
@@ -28,7 +34,7 @@ Tesseract 4.1.1, AT-SPI2 via a private D-Bus session. No macOS, Windows, or Wayl
 
 | Capability | macOS (Swift helper) | Windows (C++/WinRT helper) | Linux X11 (AT-SPI2 + XTest) | Linux Wayland (AT-SPI2 + portal) |
 | --- | --- | --- | --- | --- |
-| Build | Unverified (CI job defined) | Unverified (CI job defined) | n/a (Python) | n/a (Python) |
+| Build | Unverified (CI job defined; skipped by GitHub) | Builds in CI (windows-2022, MSVC); handshake check only | n/a (Python) | n/a (Python) |
 | Structural read | Unverified: AXUIElement | Unverified: UI Automation | Implemented: live Qt fixture | Partial: same AT-SPI code; not run on Wayland |
 | Semantic actions | Unverified: AXPress/AXValue/AXFocused | Unverified: Invoke/Value/SetFocus | Implemented: live fill + submit | Unverified |
 | Ticket MAC, lease, single-use, epoch checks in helper | Unverified (same protocol) | Unverified (same protocol) | Implemented: test_helpers.py | Implemented (shared code) |

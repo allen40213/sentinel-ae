@@ -202,9 +202,10 @@ class Backend:
                 pass
             if role in ("textbox", "label", "status", "spinbutton", "combobox") and not protected:
                 try:
-                    ti = acc.get_text_iface()
-                    if ti is not None:
-                        value = ti.get_text(0, min(ti.get_character_count(), 4000))
+                    if "Text" in acc.get_interfaces():
+                        # Call through Atspi.Text: on newer libatspi the iface object is an Accessible
+                        # whose get_text() is the deprecated zero-argument method.
+                        value = A.Text.get_text(acc, 0, min(A.Text.get_character_count(acc), 4000))
                 except Exception:
                     value = None
             if role == "label" and not name and value:
