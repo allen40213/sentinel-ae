@@ -19,6 +19,14 @@ pytestmark = [pytest.mark.atspi,
 APP = "Sentinel Native Fixture"
 
 
+def _brief(payload: dict) -> str:
+    out = []
+    for k, v in payload.items():
+        if k in ("receipt", "result"):
+            out.append(f"{k}={v.model_dump(exclude={'start_ns', 'end_ns'}) if hasattr(v, 'model_dump') else v}")
+    return "; ".join(out)
+
+
 @pytest.fixture
 def live(tmp_path):
     from sentinel_ae.broker import ActionBroker
@@ -39,6 +47,8 @@ def live(tmp_path):
         except Exception:
             time.sleep(0.3)
     r = TaskRunner(b, ad)
+    r.events = []
+    r.on_event = lambda kind, payload: r.events.append((kind, _brief(payload)))
     yield r, ad, eff
     ad.close()
     app.terminate()
@@ -56,7 +66,8 @@ def test_live_atspi_workflow_exact_approval_single_submit(live):
     from sentinel_ae.state_machine import TaskState as S
 
     r, ad, eff = live
-    assert r.start(parse_request("Project=Apollo; Hours=8; submit")) == S.AWAITING_CONFIRMATION, (r.message, [(s.step_id, s.status, s.note) for s in r.steps])
+    assert r.start(parse_request("Project=Apollo; Hours=8; submit")) == S.AWAITING_CONFIRMATION, (
+        r.message, [(s.step_id, s.status) for s in r.steps], [e for e in r.events if e[1]])
     assert not eff.exists()
     assert r.challenge.record_summary == "TE-3001: Draft"
     assert r.decide(True) == S.COMPLETED
