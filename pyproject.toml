@@ -26,6 +26,7 @@ pythonpath = ["src", "tests"]
 addopts = "-ra"
 markers = [
   "atspi: requires a live AT-SPI accessibility bus and display (Linux)",
+  "macos_ax: requires the built Swift helper, an Aqua session and Accessibility consent (macOS)",
   "browser: requires Playwright Chromium installed locally",
   "tesseract: requires a local tesseract executable",
 ]
