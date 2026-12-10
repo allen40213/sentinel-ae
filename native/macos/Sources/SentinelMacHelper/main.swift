@@ -27,8 +27,8 @@ struct HelperError: Error, CustomStringConvertible {
 
 // MARK: - Roles
 
-func normalizeRole(_ ax: String, _ subrole: String?) -> String {
-    if subrole == "AXSecureTextField" { return "password" }
+func normalizeRole(_ ax: String, _ subrole: String?, secure: Bool = false) -> String {
+    if secure || subrole == "AXSecureTextField" { return "password" }
     switch ax {
     case "AXButton": return "button"
     case "AXTextField", "AXTextArea", "AXComboBox": return ax == "AXComboBox" ? "combobox" : "textbox"
@@ -48,6 +48,17 @@ func normalizeRole(_ ax: String, _ subrole: String?) -> String {
     case "AXTabGroup": return "tablist"
     default: return ax.hasPrefix("AX") ? String(ax.dropFirst(2)).lowercased() : ax.lowercased()
     }
+}
+
+// Qt (6.11) reports QLineEdit password mode via the role description only, without the
+// AXSecureTextField subrole, so both are checked; unknown text roles stay normal.
+let secureRoleDescription = NSAccessibility.Role.textField.description(with: .secureTextField) ?? "secure text field"
+
+func isSecureText(_ el: AXUIElement, _ axRole: String, _ sub: String?) -> Bool {
+    if sub == "AXSecureTextField" { return true }
+    guard ["AXTextField", "AXTextArea", "AXComboBox"].contains(axRole) else { return false }
+    let rd = str(el, kAXRoleDescriptionAttribute) ?? ""
+    return rd == secureRoleDescription || rd == "secure text field"
 }
 
 func attr(_ el: AXUIElement, _ name: String) -> AnyObject? {
@@ -79,6 +90,7 @@ final class Helper {
     var used = Set<String>()
     var nodes: [String: AXUIElement] = [:]
     var sceneRevision = 0
+    var windowServerReady = false
 
     func axTrusted() -> Bool {
         // No prompt: the user grants Accessibility in System Settings.
@@ -109,8 +121,10 @@ final class Helper {
     }
 
     func findApp(_ target: [String: Any]) -> NSRunningApplication? {
+        // The stdin loop blocks the main run loop, so NSWorkspace's list is only refreshed when pumped.
+        if let pid = target["pid"] as? Int { return NSRunningApplication(processIdentifier: pid_t(pid)) }
+        RunLoop.current.run(until: Date())
         let apps = NSWorkspace.shared.runningApplications
-        if let pid = target["pid"] as? Int { return apps.first { Int($0.processIdentifier) == pid } }
         if let b = target["bundle_id"] as? String { return apps.first { $0.bundleIdentifier == b } }
         if let n = target["app_name"] as? String { return apps.first { $0.localizedName == n } }
         return nil
@@ -132,14 +146,20 @@ final class Helper {
         var truncated = false
         var focusedId: String? = nil
         let focusedEl = attr(root, kAXFocusedUIElementAttribute)
-        var stack: [(AXUIElement, Int, String?, String)] = [(root, 0, nil, "")]
-        while let (el, depth, parent, container) = stack.popLast() {
+        var stack: [(AXUIElement, Int, String?, String, [AXUIElement])] = [(root, 0, nil, "", [])]
+        while let (el, depth, parent, container, ancestors) = stack.popLast() {
             if out.count >= maxNodes || DispatchTime.now().uptimeNanoseconds - t0 > maxNs { truncated = true; break }
             let axRole = str(el, kAXRoleAttribute) ?? "AXUnknown"
             let sub = str(el, kAXSubroleAttribute)
-            let role = normalizeRole(axRole, sub)
+            let role = normalizeRole(axRole, sub, secure: isSecureText(el, axRole, sub))
             let protected = role == "password"
             var name = str(el, kAXTitleAttribute) ?? ""
+            // A title borrowed from an enclosing group (Qt form rows use the group box as
+            // AXTitleUIElement for unlabeled buttons) is not the control's own label.
+            if !name.isEmpty, let tu = attr(el, kAXTitleUIElementAttribute), CFGetTypeID(tu) == AXUIElementGetTypeID() {
+                let tel = tu as! AXUIElement
+                if ancestors.contains(where: { CFEqual($0, tel) }), str(tel, kAXTitleAttribute) == name { name = "" }
+            }
             if name.isEmpty { name = str(el, kAXDescriptionAttribute) ?? "" }
             if name.isEmpty, role == "label" { name = str(el, kAXValueAttribute) ?? "" }
             let nid = "m\(epoch)-\(out.count)"
@@ -168,7 +188,8 @@ final class Helper {
             if depth >= maxDepth { truncated = true; continue }
             let nextContainer = (["group", "window", "dialog"].contains(role) && !name.isEmpty) ? name : container
             if let kids = attr(el, kAXChildrenAttribute) as? [AXUIElement] {
-                for k in kids.prefix(500).reversed() { stack.append((k, depth + 1, nid, nextContainer)) }
+                let chain = ancestors + [el]
+                for k in kids.prefix(500).reversed() { stack.append((k, depth + 1, nid, nextContainer, chain)) }
             }
         }
         let ageMs = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6
@@ -263,10 +284,16 @@ final class Helper {
 
     func capture(_ target: [String: Any]) throws -> [String: Any] {
         guard CGPreflightScreenCaptureAccess() else { throw HelperError("PermissionError: Screen Recording permission not granted") }
-        let sem = DispatchSemaphore(value: 0)
-        var result: Result<[String: Any], Error> = .failure(HelperError("capture timed out"))
+        // ScreenCaptureKit asserts (CGS_REQUIRE_INIT) unless the window-server connection exists.
+        if !windowServerReady {
+            NSApplication.shared.setActivationPolicy(.prohibited)
+            windowServerReady = true
+        }
+        let done = DispatchSemaphore(value: 0)
+        var result: Result<[String: Any], Error> = .failure(HelperError("TimeoutError: capture timed out"))
         let pid = findApp(target)?.processIdentifier
-        Task {
+        // Detached: top-level code runs on the main actor, which this synchronous call is blocking.
+        Task.detached {
             do {
                 let t0 = DispatchTime.now().uptimeNanoseconds
                 let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
@@ -284,9 +311,13 @@ final class Helper {
                                    "scale": Double(scale), "origin": [win.frame.origin.x, win.frame.origin.y],
                                    "age_ms": Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6])
             } catch { result = .failure(error) }
-            sem.signal()
+            done.signal()
         }
-        _ = sem.wait(timeout: .now() + 5)
+        // Pump the main run loop while waiting; ScreenCaptureKit may deliver work to the main queue.
+        let deadline = Date().addingTimeInterval(4)
+        while done.wait(timeout: .now()) == .timedOut, Date() < deadline {
+            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.02))
+        }
         return try result.get()
     }
 
