@@ -48,7 +48,11 @@ def live(tmp_path):
             time.sleep(0.3)
     r = TaskRunner(b, ad)
     r.events = []
-    r.on_event = lambda kind, payload: r.events.append((kind, _brief(payload)))
+    def on_event(kind, payload):
+        r.events.append((kind, _brief(payload)))
+        if r.events[-1][1]:
+            print(kind, r.events[-1][1], flush=True)  # shown in full by pytest on failure
+    r.on_event = on_event
     yield r, ad, eff
     ad.close()
     app.terminate()
