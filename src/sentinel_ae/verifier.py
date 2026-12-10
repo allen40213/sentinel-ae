@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .policy import EDITABLE_ROLES
 from .contracts import (
     ActionReceipt,
     ActionStep,
@@ -50,8 +51,13 @@ def find_targets(obs: Observation, t: Target) -> list[SceneNode]:
     return out
 
 
-def _field_value(obs: Observation, name: str) -> tuple[str | None, bool]:
-    matches = [n for n in obs.nodes if n.name == name and n.value is not None]
+def _field_value(obs: Observation, name: str, role: str | None = None) -> tuple[str | None, bool]:
+    named = [n for n in obs.nodes if n.name == name and n.value is not None]
+    # A label's text is not a field value: when an editable control carries the name, only it counts.
+    if role:
+        matches = [n for n in named if n.role.lower() == role.lower()]
+    else:
+        matches = [n for n in named if n.role.lower() in EDITABLE_ROLES] or named
     if len(matches) != 1:
         return None, False
     n = matches[0]
@@ -87,7 +93,7 @@ def evaluate(p, obs: Observation, ctx: EvalContext) -> PredicateResult:  # noqa:
         ok = rid is not None and rid in obs.records and (not ctx.pre_records or rid in ctx.pre_records)
         return PredicateResult(predicate=p.type, outcome=V.PASS if ok else V.FAIL, expected=str(rid), observed=",".join(sorted(obs.records))[:500])
     if isinstance(p, PFieldValueEquals):
-        val, ok = _field_value(obs, p.name_exact)
+        val, ok = _field_value(obs, p.name_exact, p.role)
         if not ok:
             return PredicateResult(predicate=p.type, outcome=V.UNKNOWN, expected=p.value, observed="field not uniquely observed")
         return PredicateResult(predicate=p.type, outcome=V.PASS if val == p.value else V.FAIL, expected=p.value, observed=val or "")
