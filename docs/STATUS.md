@@ -8,11 +8,14 @@ Test host for every result below: Ubuntu 22.04.5 LTS x86_64 (kernel 6.8, AWS VM)
 Python 3.12.16, PySide6 6.12.1, Playwright 1.65.3 with Chromium build 1255 (headless shell),
 Tesseract 4.1.1, AT-SPI2 via a private D-Bus session. No macOS, Windows, or Wayland machine was available.
 
-GitHub Actions (PR CI, hosted runners): Ubuntu 24.04 runs the full suite and the live AT-SPI/X11 tests under
-Xvfb with Python 3.11; Windows Server 2022 runs the Python suite (live AT-SPI and Tesseract tests skip) and
-builds the C++/WinRT helper with MSVC, then checks its stdio hello/capability handshake. That handshake is the
-only Windows helper evidence: it has not observed or acted on a real application. The macOS jobs were skipped
-by GitHub, so the Swift helper has never been compiled.
+GitHub Actions (PR CI, hosted runners), all passing:
+- Ubuntu 24.04, Python 3.11: full suite 108 passed / 3 skipped, then the 3 live AT-SPI/X11 tests pass under Xvfb.
+- Windows Server 2022, Python 3.11: 107 passed / 4 skipped (live AT-SPI and Tesseract tests skip). The C++/WinRT
+  helper builds with MSVC and answers the stdio hello/capabilities/shutdown handshake.
+- macOS 15.8.2 (arm64), Python 3.11: 107 passed / 4 skipped. The Swift helper builds (`swift build -c release`)
+  and answers the same handshake; it reported Accessibility and Screen Recording as granted on that runner.
+The handshake is the only native-helper evidence on macOS and Windows: neither helper has observed or acted on
+a real application yet.
 
 ## Shared core (OS-independent Python)
 
@@ -34,7 +37,7 @@ by GitHub, so the Swift helper has never been compiled.
 
 | Capability | macOS (Swift helper) | Windows (C++/WinRT helper) | Linux X11 (AT-SPI2 + XTest) | Linux Wayland (AT-SPI2 + portal) |
 | --- | --- | --- | --- | --- |
-| Build | Unverified (CI job defined; skipped by GitHub) | Builds in CI (windows-2022, MSVC); handshake check only | n/a (Python) | n/a (Python) |
+| Build | Builds in CI (macOS 15, Swift); handshake check only | Builds in CI (windows-2022, MSVC); handshake check only | n/a (Python) | n/a (Python) |
 | Structural read | Unverified: AXUIElement | Unverified: UI Automation | Implemented: live Qt fixture | Partial: same AT-SPI code; not run on Wayland |
 | Semantic actions | Unverified: AXPress/AXValue/AXFocused | Unverified: Invoke/Value/SetFocus | Implemented: live fill + submit | Unverified |
 | Ticket MAC, lease, single-use, epoch checks in helper | Unverified (same protocol) | Unverified (same protocol) | Implemented: test_helpers.py | Implemented (shared code) |

@@ -54,7 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swift build -c release --package-path native/macos
-      - name: Protocol smoke test (no TCC grants on CI; permissions must report denied)
+      - name: Protocol smoke test (reports the runner's actual TCC state; never prompts)
         run: |
           printf '%s\n' '{"id":1,"op":"hello","key":"6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b","protocol":1}' \
             '{"id":2,"op":"capabilities"}' '{"id":3,"op":"shutdown"}' | native/macos/.build/release/sentinel-macos-helper
