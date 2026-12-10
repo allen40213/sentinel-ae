@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sentinel-ae"
+version = "0.1.0.dev0"
+description = "Sentinel Accessibility Engine - development preview (not a release)"
+requires-python = ">=3.11"
+readme = "README.md"
+# Runtime pins live in requirements.in and the per-platform hash locks under locks/.
+dependencies = []
+
+[project.scripts]
+sentinel-ae = "sentinel_ae.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+sentinel_ae = ["fixtures_web/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+addopts = "-ra"
+markers = [
+  "atspi: requires a live AT-SPI accessibility bus and display (Linux)",
+  "macos_ax: requires the built Swift helper, an Aqua session and Accessibility consent (macOS)",
+  "browser: requires Playwright Chromium installed locally",
+  "tesseract: requires a local tesseract executable",
+]

@@ -34,3 +34,7 @@ models/*
 !models/manifest.example.json
 *.gguf
 .DS_Store
+src/*.egg-info/
+
+# Native helper build output
+native/macos/.build/

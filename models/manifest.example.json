@@ -1,0 +1,8 @@
+{
+  "backend": "llama.cpp@<commit>",
+  "prompt_template": "chatml",
+  "context_tokens": 8192,
+  "artifacts": [
+    {"role": "language", "path": "models/<model>.gguf", "sha256": "<64 hex chars>", "license": "<spdx>", "revision": "<hf revision>"}
+  ]
+}

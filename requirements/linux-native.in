@@ -1,0 +1,5 @@
+# Linux-only native helper deps (AT-SPI via GObject introspection, X11 XTest, portal D-Bus).
+# PyGObject needs system libgirepository/cairo development packages to build.
+PyGObject>=3.42,<3.51
+python-xlib>=0.33,<1
+jeepney>=0.8,<1
