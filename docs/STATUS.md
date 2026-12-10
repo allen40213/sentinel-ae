@@ -14,8 +14,17 @@ GitHub Actions (PR CI, hosted runners), all passing:
   helper builds with MSVC and answers the stdio hello/capabilities/shutdown handshake.
 - macOS 15.8.2 (arm64), Python 3.11: 107 passed / 4 skipped. The Swift helper builds (`swift build -c release`)
   and answers the same handshake; it reported Accessibility and Screen Recording as granted on that runner.
-The handshake is the only native-helper evidence on macOS and Windows: neither helper has observed or acted on
-a real application yet.
+On Windows the handshake is still the only native-helper evidence: that helper has not observed or acted on a real
+application yet.
+
+macOS native validation (Devin child session, PR #2, report `docs/validation/macos.md`): macOS 26.6.2 (25G83) on an
+Apple Silicon VM (M4 Pro virtual, 1600x1200 at scale 1), Xcode 26.6 / Swift 6.3.3, Python 3.11.18, PySide6 6.11.3.
+The Swift helper (sha256 `988e3588...3cb3703`, ad-hoc signed) drove the real Qt fixture app: observe, fill, read-back
+from a second helper process, exact approval, exactly one fake submission, record `Submitted` re-observed, helper
+rejected a pre-stop ticket after stop, late approval sent nothing; ScreenCaptureKit capture and Vision OCR worked.
+`SENTINEL_LIVE_MACOS=1` suite: 111 passed / 4 skipped. Five helper bugs were found and fixed (pid lookup, Qt secure
+text role, borrowed group title, CGS_REQUIRE_INIT capture crash, main-actor capture deadlock). Accessibility and
+Screen Recording were already granted to the VM agent process, not to a signed Sentinel identity.
 
 ## Shared core (OS-independent Python)
 
@@ -37,13 +46,13 @@ a real application yet.
 
 | Capability | macOS (Swift helper) | Windows (C++/WinRT helper) | Linux X11 (AT-SPI2 + XTest) | Linux Wayland (AT-SPI2 + portal) |
 | --- | --- | --- | --- | --- |
-| Build | Builds in CI (macOS 15, Swift); handshake check only | Builds in CI (windows-2022, MSVC); handshake check only | n/a (Python) | n/a (Python) |
-| Structural read | Unverified: AXUIElement | Unverified: UI Automation | Implemented: live Qt fixture | Partial: same AT-SPI code; not run on Wayland |
-| Semantic actions | Unverified: AXPress/AXValue/AXFocused | Unverified: Invoke/Value/SetFocus | Implemented: live fill + submit | Unverified |
-| Ticket MAC, lease, single-use, epoch checks in helper | Unverified (same protocol) | Unverified (same protocol) | Implemented: test_helpers.py | Implemented (shared code) |
-| Permission states | Unverified: AX trust + Screen Recording preflight, no prompts | Unverified: UIPI/integrity noted | Implemented: bus probe | Partial: portal presence probe only |
-| Screen capture | Unverified: ScreenCaptureKit | Unverified: Windows.Graphics.Capture | Implemented: X11 capture | Not started: PipeWire ScreenCast session |
-| Local OCR | Unverified: Vision | Unverified: Windows.Media.Ocr | Implemented: Tesseract (test_capture_ocr.py) | Implemented: Tesseract (no capture source yet) |
+| Build | Builds in CI (macOS 15) and on macOS 26.6.2 (Swift 6.3.3) | Builds in CI (windows-2022, MSVC); handshake check only | n/a (Python) | n/a (Python) |
+| Structural read | Implemented: live Qt fixture via AXUIElement (macOS 26.6.2 VM only) | Unverified: UI Automation | Implemented: live Qt fixture | Partial: same AT-SPI code; not run on Wayland |
+| Semantic actions | Implemented: live fill (AXValue) + submit (AXPress) | Unverified: Invoke/Value/SetFocus | Implemented: live fill + submit | Unverified |
+| Ticket MAC, lease, single-use, epoch checks in helper | Implemented: pre-stop ticket rejected live | Unverified (same protocol) | Implemented: test_helpers.py | Implemented (shared code) |
+| Permission states | Partial: granted state seen (grant held by VM agent); denied state untested | Unverified: UIPI/integrity noted | Implemented: bus probe | Partial: portal presence probe only |
+| Screen capture | Implemented: ScreenCaptureKit window capture at scale 1; Retina untested | Unverified: Windows.Graphics.Capture | Implemented: X11 capture | Not started: PipeWire ScreenCast session |
+| Local OCR | Implemented: Vision read the fixture text | Unverified: Windows.Media.Ocr | Implemented: Tesseract (test_capture_ocr.py) | Implemented: Tesseract (no capture source yet) |
 | Coordinate input | Blocked by design in preview | Blocked by design in preview | Implemented in helper (XTest), not used by planner | Blocked: no evidence-backed stream mapping (ADR 0002) |
 | Keyboard (allowlisted keys) | Unverified: CGEvent | Unverified: SendInput | Implemented | Unverified |
 | Screen reader with Sentinel UI | Not tested: VoiceOver | Not tested: NVDA/Narrator | Not tested: Orca | Not tested: Orca |
@@ -58,8 +67,8 @@ a real application yet.
 
 ## Exact validation still required
 
-1. **macOS 14+ (Apple Silicon and Intel)**: build the Swift helper; grant Accessibility and Screen Recording
-   to the signed helper in System Settings; run the native fixture workflow (Qt fixture via AX); verify
+1. **macOS 14/15 and Intel; signed identity** (the fixture workflow passed on one macOS 26.6.2 Apple Silicon VM):
+   grant Accessibility and Screen Recording to a signed helper/app identity in System Settings; verify
    denied-permission states without prompts; ScreenCaptureKit window capture and Vision OCR coordinate
    mapping (`vision_to_screenshot`) on Retina and non-Retina displays; VoiceOver with the navigator.
 2. **Windows 10 22H2 and 11**: build the C++/WinRT helper; run the Qt fixture through UIA at medium integrity;
