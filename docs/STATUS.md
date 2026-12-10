@@ -35,6 +35,8 @@ Screen Recording were already granted to the VM agent process, not to a signed S
 | Deterministic risk policy, key allowlist, prompt-injection resistance | Implemented | tests/test_policy.py, test_workflows.py |
 | Broker: fresh-state, exact target, app scope, exact approval digest, single-use MAC tickets, one execution lease | Implemented | tests/test_broker.py |
 | Model-independent emergency stop (lease revoke, adapter cancel, input release) | Implemented | test_broker.py, test_workflows.py, test_ui.py |
+| Stop reachable from inside the target app (global shortcut or always-reachable control) | Not started | ADR 0006; current shortcuts work only while a Sentinel window has focus |
+| Approval survives focus moving to Sentinel's confirmation; native keys need target focus | Implemented | ADR 0005; test_broker.py (focus tests) |
 | Journal, audit hash chain, crash reconciliation, no blind retry of unknown writes | Implemented | tests/test_journal.py, test_workflows.py |
 | Coordinator (observe, plan, approve, act, verify, bounded recovery, pause/resume) | Implemented | tests/test_workflows.py |
 | Local vault (Markdown/YAML + FTS index), preferences, checkpoints, deletion, retention | Implemented | tests/test_vault.py |
@@ -84,3 +86,4 @@ Screen Recording were already granted to the VM agent process, not to a signed S
    installed here; the others were resolved, not installed).
 7. **Local models**: CPU baseline and Metal/CUDA/Vulkan smoke tests with a pinned manifest (no model was run).
 8. **People**: keyboard, switch, and screen-reader evaluation with users of those access methods.
+9. **Approve through the navigator with a screen reader** on each OS (not only through the API), confirming the approval still dispatches after focus moves to Sentinel (ADR 0005).

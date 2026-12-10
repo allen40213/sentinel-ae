@@ -30,6 +30,7 @@ from .contracts import (
     Observation,
     RiskClass,
     SceneNode,
+    Surface,
     canonical_digest,
     new_id,
 )
@@ -303,6 +304,15 @@ class ActionBroker:
         node, why = self.resolve(step, obs)
         if node is None:
             return Authorization("block", why)
+        if (
+            step.kind == ActionKind.KEY
+            and step.target.surface == Surface.NATIVE
+            and obs.focused_node != node.node_id
+        ):
+            # Native key events go to whatever has OS focus. After the user reads
+            # Sentinel's confirmation, that may be Sentinel itself (ADR 0005), so a
+            # key is only sent once a fresh observation shows the target focused.
+            return Authorization("block", "Keyboard focus is not on the target; focus it first, then re-inspect.", node=node)
         ctx = EvalContext(target=step.target, record_id=plan.reviewed_draft.get("record_id"), reviewed_draft=plan.reviewed_draft)
         outcome, results = evaluate_all(step.preconditions, obs, ctx)
         if outcome.value != "pass":
