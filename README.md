@@ -2,6 +2,8 @@
 
 **An accessibility tool that meets you where you are.**
 
+> **Try the local preview — bring your own API key.** Run Sentinel on your computer, add your own supported key in Settings, and test voice and accessibility workflows. No dedicated hardware purchase is required. [Start testing](#test-with-your-own-api-key).
+
 Sentinel Accessibility Engine helps people understand, remember and act within systems that would otherwise exclude them. It is built around voice, contextual screen awareness, personal access preferences and a computer workspace of its own.
 
 **Status: local development prototype.** This repository now includes the React/Node application, a macOS context/orb companion, local meeting and memory services, and tests. The portable hardware is a researched proposal. Neither the complete cross-platform product nor the portable device has been qualified for release.
@@ -41,6 +43,19 @@ The current lower-cost research baseline is an **8 GB physical-RAM Headwolf FPad
 LFM3-Omni-2B is a candidate small local voice/vision model. Its documented realtime interface is turn-based with cancellation. The proposed independent listening worker would support interruption while speech or screen work runs. This must not be confused with a verified native full-duplex LLM. Model adapters should remain replaceable; the present application is not yet model agnostic end to end.
 
 Read the [hardware proposal, sources, compatibility gaps and acceptance tests](docs/HARDWARE.md). No Android port, battery/thermal measurements, universal USB-C connection or hardware validation is claimed.
+
+## Test with your own API key
+
+1. Follow the local preview commands below, then open [Sentinel](http://127.0.0.1:4317/).
+2. Open **Settings**, enter your own API key, and select **Save settings**. You can also use the local [key setup page](http://127.0.0.1:4317/setup).
+3. Use the connection test in Settings, then choose **Call Sentinel** and allow microphone access to try a voice conversation.
+4. Share useful results or access barriers through [the contribution guide](CONTRIBUTING.md). Use synthetic examples when sharing screenshots or transcripts.
+
+**Supported key today:** the existing conversation adapter requires a Google Gemini API key with access to the configured text and live-audio models. Other providers' keys are not interchangeable yet; model-agnostic adapters remain planned. Each tester uses their own provider account, quotas and any applicable usage charges. No shared project key or API credit is included.
+
+The creator's installation will continue using its existing configured API key while the hardware implementation develops. Local hardware inference remains an optional development track; it is not a prerequisite for trying the current app.
+
+Keys are saved server-side in the ignored local `.env.local` file. Do not add keys to issues, screenshots, vault notes or commits. This is a local single-user preview; account sign-in and public multi-user hosting are not implemented. BYOK does not make hosted conversation offline. Local computer, meeting and speaker features have the additional prerequisites listed below.
 
 ## Run the local preview
 

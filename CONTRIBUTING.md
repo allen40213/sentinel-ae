@@ -4,6 +4,10 @@ Sentinel is an accessibility tool that meets people where they are. The goal is 
 
 People with lived accessibility experience are design partners. You do not need to write code to contribute. Describe the task you want to complete, where access breaks down, and what a successful experience would be. Do not include private work screens, credentials, recordings or other people's personal information.
 
+## Test with your own key
+
+You can test the current software without buying Sentinel hardware. Follow the [BYOK setup steps](README.md#test-with-your-own-api-key), using your own supported API key and provider account. The current conversation adapter supports Gemini keys; other providers need adapter work. Hosted usage is subject to your provider's limits and charges. Keep your key and personal test data out of public reports.
+
 ## Start with the evidence
 
 Read [current status](docs/STATUS.md), [product direction](docs/PRODUCT-DIRECTION.md), [software delivery](docs/SOFTWARE-DELIVERY.md) and [design direction](docs/DESIGN.md). This repository contains a local development prototype. A screenshot demonstrates the interface, not working hardware or a live agent connection. The screenshot data is synthetic. Hardware compatibility, full-duplex local inference, sign-in and complete cross-platform access remain open work.
