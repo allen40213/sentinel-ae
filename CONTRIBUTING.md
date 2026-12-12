@@ -6,7 +6,7 @@ People with lived accessibility experience are design partners. You do not need 
 
 ## Test with your own key
 
-You can test the current software without buying Sentinel hardware. Follow the [BYOK setup steps](README.md#test-with-your-own-api-key), using your own supported API key and provider account. The current conversation adapter supports Gemini keys; other providers need adapter work. Hosted usage is subject to your provider's limits and charges. Keep your key and personal test data out of public reports.
+You can test the current software without buying Sentinel hardware. Follow the [BYOK setup steps](README.md#test-with-your-own-api-key), using your own supported API key and provider account. The current conversation adapter supports Gemini keys; other providers need adapter work. `npm run setup` prepares local speech and the dedicated browser. Choose API task assistance in Settings to avoid Ollama; the optional Docker desktop remains separate. Hosted usage is subject to your provider's limits and charges. Keep your key and personal test data out of public reports.
 
 ## Start with the evidence
 

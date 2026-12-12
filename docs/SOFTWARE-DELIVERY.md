@@ -2,6 +2,10 @@
 
 Product direction updated December 12, 2026: prioritize a signed-in application on hardware people already own. Dedicated hardware is an optional compatibility track, not a purchase requirement. Account sign-in and hosted multi-user delivery are not implemented in the current loopback prototype.
 
+## Current simplified local preview
+
+`npm run setup` prepares local speech/speaker assets and Chromium. Testers save their own key and can explicitly choose API task assistance for screen interpretation, meeting analysis and recall without Ollama. Connection checks choose accessible models for supported roles. The dedicated browser works without Docker; desktop applications retain the optional Linux guest. This is implemented source-preview setup, not account sign-in or a signed installer. See [ADR 0002](decisions/0002-byok-task-mode.md).
+
 ## Three delivery options
 
 | Option | Where AI runs | Optional device and dependency |

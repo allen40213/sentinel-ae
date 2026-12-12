@@ -77,12 +77,21 @@ try {
   await capture('meetings');
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Computer',exact:true}).click();
   await page.getByRole('heading',{name:'Sentinel’s computer'}).waitFor();await capture('computer');
+  await page.getByRole('button',{name:/Settings.*Connect your agent/}).click();
+  await page.getByRole('combobox',{name:'Task processing',exact:true}).selectOption('hosted');
+  await page.getByRole('heading',{name:'Connection readiness',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Settings',exact:true,level:1}).evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+  await capture('settings-byok');
+  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Skills',exact:true}).click();
+  await page.getByRole('heading',{name:'Skills',exact:true,level:1}).waitFor();
+  await page.getByRole('heading',{name:'Skills',exact:true,level:1}).evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+  await capture('skills');
   const mobile=await session.newPage();await mobile.setViewportSize({width:390,height:844});
   await mobile.goto(origin);await mobile.getByRole('heading',{name:'Sentinel',exact:true,level:1}).waitFor();
   await mobile.locator('.chat-scroll').evaluate(el=>el.scrollTo({top:0,behavior:'instant'}));
   await mobile.screenshot({path:join(output,'talk-mobile.png'),animations:'disabled'});
   if(errors.length)throw Error('UI errors: '+errors.join('; '));
-  console.log('Captured six real UI screenshots with synthetic data. No page errors.');
+  console.log('Captured eight real UI screenshots with synthetic data. No page errors.');
 } finally {
   await browser?.close();
   if(server)await new Promise(done=>server.close(done));

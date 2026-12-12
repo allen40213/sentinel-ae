@@ -8,10 +8,13 @@
     "prepare:wake": "node scripts/prepare-wake.mjs",
     "dev": "node --env-file-if-exists=.env.local server/index.mjs",
     "build": "vite build",
-    "start": "NODE_ENV=production node --env-file-if-exists=.env.local server/index.mjs",
+    "start": "node scripts/start.mjs",
     "test": "node --test test/*.test.mjs",
     "computer:start": "node scripts/computer-start.mjs",
-    "docs:screenshots": "node scripts/capture-docs.mjs"
+    "docs:screenshots": "node scripts/capture-docs.mjs",
+    "setup": "node scripts/setup.mjs",
+    "smoke:byok": "node --env-file-if-exists=.env.local scripts/smoke-byok.mjs",
+    "credits": "node scripts/credits.mjs"
   },
   "keywords": [],
   "author": "",
@@ -37,7 +40,13 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
+    "skills": "1.10.1",
     "ws": "^8.23.2",
     "zod": "^4.6.7"
+  },
+  "overrides": {
+    "skills": {
+      "tar": "8.1.5"
+    }
   }
 }

@@ -5,11 +5,11 @@ export const MODELS = Object.freeze({
   voice: process.env.SENTINEL_VOICE_MODEL || 'gemini-4-live',
 });
 
-export function routeTask(content, previousRoute) {
+export function routeTask(content, previousRoute, models=MODELS) {
   const text=String(content).trim();
   const followup=/^(yes|no|continue|go ahead|do it|try again|make it|change it|expand|revise|rewrite|that|this)\b/i.test(text)&&text.length<100;
   const complex=text.length>600 || /\b(plan|planning|goal|strategy|design|analy[sz]e|analysis|compare|explain|reason|research|document|report|essay|proposal|write|draft|debug|code|program|calculate|evaluate|step.by.step)\b/i.test(text) || (followup&&previousRoute==='reasoning');
-  return {model:complex?MODELS.reasoning:MODELS.quick,route:complex?'reasoning':'quick',label:complex?'Planning & reasoning':'Everyday conversation'};
+  return {model:complex?models.reasoning:models.quick,route:complex?'reasoning':'quick',label:complex?'Planning & reasoning':'Everyday conversation'};
 }
 
 export function providerError(status) {

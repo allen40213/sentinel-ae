@@ -47,4 +47,16 @@ npx playwright install chromium
 npm run docs:screenshots
 ```
 
-Alternatively, use an installed Chrome browser with `SENTINEL_DOCS_BROWSER=chrome npm run docs:screenshots`. The capture script starts a disposable loopback server, seeds a temporary SQLite database and Markdown vault, blocks external browser requests, renders the real UI, captures six PNGs and removes its temporary data. It does not load `.env.local`, access the user's microphone or start the dedicated computer. Source: [capture-docs.mjs](../scripts/capture-docs.mjs).
+Alternatively, use an installed Chrome browser with `SENTINEL_DOCS_BROWSER=chrome npm run docs:screenshots`. The capture script starts a disposable loopback server, seeds a temporary SQLite database and Markdown vault, blocks external browser requests, renders the real UI, captures eight PNGs and removes its temporary data. It does not load `.env.local`, access the user's microphone or start the dedicated computer. Source: [capture-docs.mjs](../scripts/capture-docs.mjs).
+
+## BYOK task setup
+
+![Settings with a password API-key field, task-processing choice, explicit explanation of screen/transcript sharing and model-readiness checks.](images/settings-byok.png)
+
+Actual Settings UI with synthetic, unconfigured state. The API task option is selected for illustration and has not been saved in this fixture. No key or account is present; no connection readiness is simulated. The speech asset indicators reflect the preparation files on the capture machine.
+
+## Skills and attribution
+
+![Sentinel Skills view with voice discovery, a search form, source review controls, installed-skill area and explicit Vercel Labs Skills attribution.](images/skills.png)
+
+Actual UI in an empty synthetic installation. No directory search, repository download or skill installation takes place during this screenshot capture. The separate live smoke test verified the real Vercel library with a temporary reviewed installation.

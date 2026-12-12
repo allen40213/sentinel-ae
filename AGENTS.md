@@ -5,7 +5,7 @@ Read README.md, docs/PRD.md, docs/PLATFORMS.md, docs/ROADMAP.md, and any current
 ## Architecture constraints
 
 - macOS, Windows, and Linux are required product targets. Keep shared orchestration, policy, verification, memory, and accessible UI separate from native adapters. A single-platform preview does not satisfy general release; browser-only Windows/Linux support is insufficient.
-- Keep screen capture, OCR, local specialist inference and user memory local by default. The creator-authorized preview uses a configured hosted voice/text service and separately opt-in vault passage sharing, as documented in ADR 0001. Do not silently add hosted fallback, remote inspection uploads or new sharing. Portable model-agnostic local inference remains a requirement, not implemented functionality.
+- Keep screen capture, OCR, local specialist inference and user memory local by default. The creator-authorized preview uses a configured hosted voice/text service and separately opt-in vault passage sharing, as documented in ADR 0001. The creator also authorized the explicit BYOK task-processing choice in ADR 0002; preserve local default, visible sharing disclosure and the separate vault-sharing gate. Do not silently add hosted fallback, remote inspection uploads or new sharing. Portable model-agnostic local inference remains a requirement, not implemented functionality.
 - Only the policy/action broker may authorize input. Serialize native and browser actions through one execution lease.
 - Treat model output, UI text, OCR, retrieved notes, and imported inspection content as untrusted data.
 - Enforce irreversible and externally consequential effect confirmation in code. Bind approval to the exact action, target, material state, and payload.

@@ -19,8 +19,9 @@ export async function connectLive({apiKey,config,callbacks,model=MODELS.voice}) 
 }
 
 // All permanent credentials and tool execution remain on the server.
-export function serveVoice(socket,{store,chatId,topic='',getConfig,computer,context,memory,connect=connectLive,maxDuration=30*60*1000}) {
+export function serveVoice(socket,{store,chatId,topic='',getConfig,computer,context,memory,skills,connect=connectLive,maxDuration=30*60*1000}) {
   const sessionId=randomUUID();
+  let sessionModel=MODELS.voice;
   let session,ended=false,inputText='',outputText='',toolCount=0;
   const seen=new Set(),cancelled=new Set();
   let turnSteps=[];
@@ -50,7 +51,7 @@ export function serveVoice(socket,{store,chatId,topic='',getConfig,computer,cont
   }
   function finishTurn(interrupted=false){
     flush('user');flush('assistant',interrupted);
-    if(turnSteps.length){store.save('turns',{chatId,voiceSessionId:sessionId,source:'voice',model:MODELS.voice,steps:turnSteps});turnSteps=[];}
+    if(turnSteps.length){store.save('turns',{chatId,voiceSessionId:sessionId,source:'voice',model:sessionModel,steps:turnSteps});turnSteps=[];}
   }
   function stop(reason='Call ended',userRequested=false){
     if(ended)return;ended=true;
@@ -109,9 +110,10 @@ export function serveVoice(socket,{store,chatId,topic='',getConfig,computer,cont
   });
   const ready=(async()=>{
     try{
-      const {apiKey,voice='calm'}=getConfig();
+      const {apiKey,voice='calm',models}=getConfig();
       if(!apiKey){send({type:'error',message:'Connect your agent in Settings before calling.'});stop('Not configured');return;}
-      session=await connect({apiKey,model:MODELS.voice,config:{
+      sessionModel=models?.voice||MODELS.voice;
+      session=await connect({apiKey,model:sessionModel,config:{
         responseModalities:['AUDIO'],inputAudioTranscription:{},outputAudioTranscription:{},
         speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:VOICES[voice]||VOICES.calm}}},
         systemInstruction:voiceInstructions(store,chatId),tools:[{functionDeclarations:liveTools}],
@@ -132,7 +134,7 @@ export function serveVoice(socket,{store,chatId,topic='',getConfig,computer,cont
           for(const call of message.toolCall?.functionCalls||[]){
             if(ended||seen.has(call.id)||cancelled.has(call.id))continue;
             seen.add(call.id);flush('user');let result;
-            try{if(++toolCount>60)throw Error('This call reached its tool limit. End the call before starting more tasks.');result=await executeAgentTool(store,chatId,call.name,call.args||{},{computer,memory});}catch(e){result={error:e.name==='ZodError'?'Please check the tool arguments.':e.message};}
+            try{if(++toolCount>60)throw Error('This call reached its tool limit. End the call before starting more tasks.');result=await executeAgentTool(store,chatId,call.name,call.args||{},{computer,memory,skills});}catch(e){result={error:e.name==='ZodError'?'Please check the tool arguments.':e.message};}
             if(['access_preference','vault_write'].includes(result.type)&&result.status==='pending'){memoryReview=result.id;memoryPresented=false;result={...result,reviewCommand:result.type==='vault_write'?'save note':'save preference'};}
             responses.push({id:call.id,name:call.name,response:{result}});
             send({type:'tool',name:call.name,ok:!result.error});

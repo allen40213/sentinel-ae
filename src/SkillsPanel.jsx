@@ -1,0 +1,35 @@
+import React,{useEffect,useRef,useState} from 'react';
+import Markdown from 'react-markdown';
+import {Phone,Search,Download,ExternalLink} from 'lucide-react';
+
+async function request(path='',body,method='POST'){
+  const response=await fetch('/api/skills'+path,{method:body?method:'GET',headers:{'Content-Type':'application/json','X-Sentinel-Client':'1'},...(body?{body:JSON.stringify(body)}:{})});
+  const result=await response.json();if(!response.ok)throw Error(result.error||'The skills request could not finish.');return result;
+}
+export default function SkillsPanel({onVoice}){
+  const [query,setQuery]=useState(''),[results,setResults]=useState([]),[installed,setInstalled]=useState([]),[review,setReview]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[repository,setRepository]=useState('vercel-labs/skills'),[name,setName]=useState('find-skills');
+  const reviewHeading=useRef(null),activeReview=useRef(null);
+  async function refresh(){setInstalled((await request()).skills);}
+  useEffect(()=>{void refresh().catch(()=>setMessage('Skills could not be loaded.'));return()=>{if(activeReview.current)void request('/discard',{reviewId:activeReview.current}).catch(()=>{});};},[]);
+  useEffect(()=>{if(review)reviewHeading.current?.focus();},[review?.id]);
+  async function act(fn){setBusy(true);setMessage('Working…');try{await fn();}catch(e){setMessage(e.message);}finally{setBusy(false);}}
+  async function preview(repo,skill){await act(async()=>{if(review)await request('/discard',{reviewId:review.id});setReview(null);const value=await request('/preview',{repository:repo,name:skill});activeReview.current=value.id;setReview(value);setMessage('Review the source, license and complete instructions before installing.');});}
+  return <div className="memory-panel skills-panel">
+    <header className="memory-intro"><h1>Skills</h1><p>Find reusable guidance, review it, and let Sentinel apply it to your tasks using its connected tools.</p><button className="button" onClick={()=>onVoice('Help me find a reusable skill. Ask what I want to accomplish, then use find_skills. Explain the source and help me review it in Skills.')}><Phone size={18}/>Find a skill by voice</button></header>
+    <p>Discovery and installation are powered by <a href="https://github.com/vercel-labs/skills" target="_blank" rel="noreferrer">Vercel Labs Skills <ExternalLink size={14}/></a>, licensed under MIT. Sentinel adds voice discovery, accessible review, pinned versions and use through its action broker. <a href="https://github.com/vercel-labs/skills/blob/main/LICENSE" target="_blank" rel="noreferrer">Original license</a>.</p>
+    <p>Search terms go to skills.sh; source review downloads the public GitHub repository. Your model API key is not sent to either service.</p><section className="memory-section" aria-labelledby="find-skills-heading"><h2 id="find-skills-heading">Find skills</h2>
+      <form onSubmit={e=>{e.preventDefault();void act(async()=>{const value=await request('/search',{query});setResults(value.skills);setMessage(value.skills.length?'Choose a candidate to inspect its source.':'No matching skills found. Try different words.');});}}>
+        <label>What would you like help with?<input value={query} onChange={e=>setQuery(e.target.value)} minLength={2} maxLength={200} placeholder="For example, accessibility or meeting workflows"/></label><button className="button secondary" disabled={busy||query.trim().length<2}><Search size={18}/>Search skills</button>
+      </form>
+      <ul>{results.map(skill=><li key={skill.source}><h3>{skill.name}</h3><p>{skill.repository} · {skill.installs===null?'Install count unavailable':skill.installs.toLocaleString()+' installs'}</p><p>Directory results are candidates, not verified Sentinel capabilities.</p><button className="button secondary" disabled={busy} onClick={()=>void preview(skill.repository,skill.name)}>Review {skill.name}</button></li>)}</ul>
+      <details><summary>Review a skill from a known repository</summary><form onSubmit={e=>{e.preventDefault();void preview(repository.trim(),name.trim());}}><label>GitHub owner/repository<input value={repository} onChange={e=>setRepository(e.target.value)} required maxLength={180}/></label><label>Skill name<input value={name} onChange={e=>setName(e.target.value)} required maxLength={100}/></label><button className="button secondary" disabled={busy}>Review this source</button></form></details>
+    </section>
+    <p role="status" aria-live="polite">{message}</p>
+    {review&&<section className="memory-section" aria-labelledby="skill-review-heading"><h2 id="skill-review-heading" tabIndex={-1} ref={reviewHeading}>Review {review.name}</h2><p>{review.description}</p><p>Source: <a href={review.sourceUrl} target="_blank" rel="noreferrer">{review.repository}</a>. Revision: {review.commit}. Repository stars: {review.stars??'unavailable'}. License: {review.license}.</p><p>This installs task guidance inside Sentinel. It does not execute supplied scripts or connect missing services. Existing action approvals and sharing choices still apply. Review the instructions for the tasks and access you want.</p>
+      <details open><summary>Complete skill instructions</summary><Markdown components={{img:({alt})=><span>[Image: {alt||'attachment'}]</span>}}>{review.instructions}</Markdown></details>
+      <details><summary>Upstream license text</summary><pre style={{whiteSpace:'pre-wrap'}}>{review.licenseText}</pre></details>
+      <div className="memory-actions"><button className="button" disabled={busy} onClick={()=>void act(async()=>{await request('/install',{reviewId:review.id});setReview(null);await refresh();setMessage('Skill installed and enabled. Ask Sentinel to use it for a task.');})}><Download size={18}/>Install reviewed skill</button><button className="button secondary" disabled={busy} onClick={()=>void act(async()=>{await request('/discard',{reviewId:review.id});setReview(null);setMessage('Review closed.');})}>Close review</button></div>
+    </section>}
+    <section className="memory-section" aria-labelledby="installed-skills-heading"><h2 id="installed-skills-heading">Your skills</h2>{installed.length?<ul>{installed.map(skill=><li key={skill.id}><h3>{skill.name}</h3><p><a href={skill.sourceUrl} target="_blank" rel="noreferrer">{skill.repository}</a> · {skill.license} · revision {skill.commit.slice(0,12)}</p><label><input type="checkbox" checked={skill.enabled} disabled={busy} onChange={e=>{const enabled=e.target.checked;void act(async()=>{await request('/'+skill.id,{enabled},'PATCH');await refresh();setMessage(enabled?'Skill enabled.':'Skill disabled.');});}}/>Enable {skill.name}</label><button className="button secondary" disabled={!skill.enabled} onClick={()=>onVoice(`Use my installed skill ${JSON.stringify(skill.name)} (id ${skill.id}) for a task. Read it with read_skill, explain what it can do with connected tools, and ask what I want to accomplish.`)}><Phone size={18}/>Use {skill.name} by voice</button></li>)}</ul>:<p>No skills installed. Search or review a known source to begin.</p>}</section>
+  </div>;
+}

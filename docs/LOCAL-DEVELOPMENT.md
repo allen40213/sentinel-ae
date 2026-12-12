@@ -1,5 +1,20 @@
 # Local development and feature behavior
 
+## Skills and credits
+
+Open Skills or ask Sentinel to find a skill by voice. Search queries go to skills.sh through the Vercel library. A candidate must be reviewed in Skills before installation: repository, pinned commit, complete instructions and upstream license. Installs live under ignored `data/skills/`, not global agent directories. `read_skill` exposes only enabled unchanged instructions to the agent. Supporting scripts are not executed, and existing approvals and sharing settings remain in force. Model keys are not passed to the directory or repository operations. Credits are linked from Settings/About; regenerate the locked dependency inventory and bundled notices with `npm run credits` after dependency changes.
+
+## BYOK setup update — December 12, 2026
+
+For a complete source-preview setup, run `npm ci`, `npm run setup`, then `npm start`. Setup downloads the local wake, meeting and speaker assets, installs Chromium and builds the UI. No creator key is supplied. Save your own key in Settings; connection checks probe text/tool requests, structured image output and a live voice handshake and remember routes for that key. Readiness means those requests succeeded, not that every task or assistive technology is certified.
+
+Task processing has two explicit choices. **Local models on this computer** keeps the prior Ollama specialist path. **Use my API key for task assistance** sends relevant observations/screenshots, transcript excerpts and preferences to your connected provider for computer planning, meeting notes and source-verified recall. Vault passages require the separate My Sentinel sharing option. No automatic local-to-cloud fallback is added. Speech transcription and fingerprints remain local in either mode.
+
+Without a configured Docker guest, Sentinel uses its own fresh Chromium session. Web search, browser observation and browser actions work there; desktop applications still require the optional Linux guest. This browser session does not provide general host control or an OS sandbox. Set `SENTINEL_BROWSER_MODE=standalone` to choose it explicitly when an old guest configuration exists. `npm run smoke:byok` exercises synthetic recall, meeting-to-Brain export and a real browser observation using your key. It does not use personal vaults or microphone audio.
+
+The older feature descriptions below describe the local task mode where they say a specialist runs locally. The chosen task mode now determines that processing location.
+
+
 Local development preview of the Sentinel Accessibility Engine. Voice-first conversation now delegates web searches and computer tasks to a dedicated Linux desktop and Chromium browser. This is an early integration, not a qualified replacement for existing assistive technology.
 
 ## Start
@@ -30,7 +45,7 @@ npm run computer:start provisions the digest-pinned Cua Linux image in container
 
 The Computer page exposes task progress, source links, browser regions/controls, pending actions and an optional desktop image. Browser observations retain identity, text, geometry, focus and selection. The local specialist receives current observations and bounded task history. Screenshots are not sent to the hosted voice model.
 
-Search runs through public search pages in the dedicated browser, extracting actual result URLs/snippets. It needs no additional search API key. Search and computer tasks return immediately to the voice/text agent and produce asynchronous completion updates. The existing goal, memory, document and reminder tools remain available.
+Search first reads Bing’s public RSS result feed, then tries public search pages in the dedicated browser, extracting actual result URLs/snippets. It needs no additional search API key. Search and computer tasks return immediately to the voice/text agent and produce asynchronous completion updates. The existing goal, memory, document and reminder tools remain available.
 
 ## Action handling
 
