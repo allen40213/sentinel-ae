@@ -115,3 +115,13 @@ test('after the work window is shared, opening an address needs approval',async 
   assert.equal(result.approvalRequired,true);assert.match(result.description,/review the address/);
   f.runtime.hostTasks.delete(task.id);
 });
+test('a new search closes only the earlier search tab, never one an active task is using',async t=>{
+  const f=fixture(t);const pages=[];
+  const makePage=()=>{const p={closed:false,isClosed(){return this.closed;},close:async function(){this.closed=true;},setDefaultTimeout(){},goto:async()=>{},evaluate:async()=>[{title:'Result',url:'https://93.184.216.34/',snippet:'Fixture'}]};pages.push(p);return p;};
+  f.runtime.context={newPage:async()=>makePage()};f.runtime.browser=async()=>f.runtime.page;
+  await f.runtime.searchBrowser('first');await f.runtime.searchBrowser('second');
+  assert.equal(pages[0].closed,true,'idle earlier search tab is closed');
+  f.store.save('computerTasks',{chatId:'main',kind:'computer',status:'awaiting_approval',goal:'Pending action'});
+  await f.runtime.searchBrowser('third');
+  assert.equal(pages[1].closed,false,'tab is kept while a task awaits approval');
+});

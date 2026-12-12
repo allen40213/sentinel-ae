@@ -221,9 +221,11 @@ export class ComputerRuntime extends EventEmitter{
   async searchBrowser(query,signal){
     signal?.throwIfAborted();
     await this.browser();
-    const previous=this.page,page=await this.context.newPage();this.page=page;page.setDefaultTimeout(5000);
-    // Keep one working tab: close the tab the previous search or task left behind.
-    if(previous&&previous!==page&&!previous.isClosed())await previous.close().catch(()=>{});
+    const previous=this.searchPage,page=await this.context.newPage();this.page=page;this.searchPage=page;page.setDefaultTimeout(5000);
+    // Close only the tab an earlier search opened, and only if no computer task has moved onto it.
+    // Tabs a task uses are left alone so unfinished work and pending approvals are never discarded.
+    const taskActive=this.store.list('computerTasks').some(t=>t.kind!=='search'&&['queued','running','awaiting_approval','paused'].includes(t.status));
+    if(previous&&previous!==page&&!previous.isClosed()&&!taskActive)await previous.close().catch(()=>{});
     let results=[];
     try{
       const response=await fetch(`https://www.bing.com/search?format=rss&q=${encodeURIComponent(query)}`,{redirect:'error',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000)});
