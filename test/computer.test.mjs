@@ -97,3 +97,31 @@ test('spoken action approval is bound to the action presented in that call',asyn
     assert.deepEqual(decisions,[['exact-action','approved']]);
   }finally{call.stop();}
 });
+test('page-supplied aria-expanded cannot skip approval for a real button',async t=>{
+  const f=fixture(t);f.runtime.refs.set('1:1',{...f.runtime.refs.get('1:1'),node:{role:'button',name:'Submit claim',expanded:'false'}});
+  const p=await pending(f);assert.equal(p.approvalRequired,true);assert.equal(f.clicks(),0);
+});
+test('plain links navigate directly without running page click handlers',async t=>{
+  const f=fixture(t),page=await f.runtime.browser();const visited=[];page.goto=async url=>{visited.push(url);};page.title=async()=>'Fixture';
+  f.runtime.refs.set('1:2',{handle:{evaluate:async fn=>fn({isConnected:true}),getAttribute:async()=>null,click:async()=>{throw Error('click must not run');}},node:{role:'a',name:'Read more',href:'https://93.184.216.34/next'},url:page.url(),captured:Date.now()});
+  const task=f.store.save('computerTasks',{chatId:'main',status:'running',goal:'Follow a link'});
+  const result=await f.runtime.perform({action:'click',ref:'1:2'},{taskId:task.id});
+  assert.deepEqual(visited,['https://93.184.216.34/next']);assert.equal(result.approvalRequired,undefined);assert.equal(f.clicks(),0);
+});
+test('after the work window is shared, opening an address needs approval',async t=>{
+  const f=fixture(t);const task=f.store.save('computerTasks',{chatId:'main',status:'running',goal:'Look something up'});
+  f.runtime.hostTasks.add(task.id);
+  const result=await f.runtime.perform({action:'open',url:'https://public.example/?q=secret'},{taskId:task.id});
+  assert.equal(result.approvalRequired,true);assert.match(result.description,/review the address/);
+  f.runtime.hostTasks.delete(task.id);
+});
+test('a new search closes only the earlier search tab, never one an active task is using',async t=>{
+  const f=fixture(t);const pages=[];
+  const makePage=()=>{const p={closed:false,isClosed(){return this.closed;},close:async function(){this.closed=true;},setDefaultTimeout(){},goto:async()=>{},evaluate:async()=>[{title:'Result',url:'https://93.184.216.34/',snippet:'Fixture'}]};pages.push(p);return p;};
+  f.runtime.context={newPage:async()=>makePage()};f.runtime.browser=async()=>f.runtime.page;
+  await f.runtime.searchBrowser('first');await f.runtime.searchBrowser('second');
+  assert.equal(pages[0].closed,true,'idle earlier search tab is closed');
+  f.store.save('computerTasks',{chatId:'main',kind:'computer',status:'awaiting_approval',goal:'Pending action'});
+  await f.runtime.searchBrowser('third');
+  assert.equal(pages[1].closed,false,'tab is kept while a task awaits approval');
+});

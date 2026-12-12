@@ -44,7 +44,7 @@ export async function publicUrl(value,resolver=lookup){
 export class ComputerRuntime extends EventEmitter{
   constructor(store,getConfig,{planner,context,configFile=configPath,request=fetch}={}){
     super();this.store=store;this.getConfig=getConfig;this.configFile=configFile;this.planner=planner||(args=>localPlan({...args,request}));
-    this.hostContext=context;this.controllers=new Map();this.histories=new Map();this.pending=new Map();this.refs=new Map();this.queue=Promise.resolve();this.revision=0;this.statusCache={ready:false,message:'Checking Sentinel’s computer…'};
+    this.hostContext=context;this.hostTasks=new Set();this.controllers=new Map();this.histories=new Map();this.pending=new Map();this.refs=new Map();this.queue=Promise.resolve();this.revision=0;this.statusCache={ready:false,message:'Checking Sentinel’s computer…'};
     for(const task of store.list('computerTasks').filter(t=>['queued','running','awaiting_approval'].includes(t.status)))store.patch('computerTasks',task.id,{status:'paused',error:'The server restarted. Inspect the computer before starting a new task; actions have not been replayed.'});
   }
   async guest(){
@@ -108,7 +108,9 @@ export class ComputerRuntime extends EventEmitter{
       const starting=this.store.get('computerTasks',id);let native=starting?.native||/\b(desktop|screen|window|citrix|terminal|visual)\b/i.test(starting?.goal||'');
       for(let round=0;round<18;round++){
         signal.throwIfAborted();const task=this.store.get('computerTasks',id);
-        const scene=await this.observe({image:native});if(this.hostContext)scene.workApplication=await this.hostContext.context();scene.accessPreferences=this.store.list('accessPreferences').filter(p=>!p.archived).map(p=>({category:p.category,scope:p.scope,content:p.content}));signal.throwIfAborted();
+        const scene=await this.observe({image:native});if(this.hostContext)scene.workApplication=await this.hostContext.context();
+        // Once the planner has seen the user's work window, any navigation could carry that content to a website.
+        if(scene.workApplication&&scene.workApplication.available!==false)this.hostTasks.add(id);scene.accessPreferences=this.store.list('accessPreferences').filter(p=>!p.archived).map(p=>({category:p.category,scope:p.scope,content:p.content}));signal.throwIfAborted();
         const history=this.histories.get(id)||[];
         const decision=actionSchema.parse(await this.planner({goal:task.goal,scene,history,signal}));signal.throwIfAborted();
         if(decision.action==='finish'){
@@ -123,7 +125,7 @@ export class ComputerRuntime extends EventEmitter{
       }
       this.changed(id,{status:'paused',error:'Reached the bounded action limit. Review the current computer before continuing.'});
     }catch(error){this.changed(id,{status:signal.aborted?'cancelled':'failed',error:signal.aborted?'Computer task stopped.':safeError(error)});}
-    finally{clearTimeout(timeout);if(!['awaiting_approval'].includes(this.store.get('computerTasks',id)?.status)){this.controllers.delete(id);this.histories.delete(id);}}
+    finally{clearTimeout(timeout);if(!['awaiting_approval'].includes(this.store.get('computerTasks',id)?.status)){this.controllers.delete(id);this.histories.delete(id);this.hostTasks.delete(id);}}
   }
   async target(ref){
     const target=this.refs.get(ref);if(!target||Date.now()-target.captured>120000)throw Error('That observation expired. Inspect the computer again.');
@@ -138,9 +140,11 @@ export class ComputerRuntime extends EventEmitter{
   async perform(raw,{taskId,signal,approved=false}={}){
     const action=actionSchema.parse(raw);signal?.throwIfAborted();const page=await this.browser();let target;
     if(action.ref){target=await this.target(action.ref);if(target.node.sensitive)throw Error('Enter credentials yourself in the computer; the agent cannot read or fill password fields.');}
+    // A plain link is followed with a direct GET navigation (never a click), so page scripts on the link cannot run.
+    // Page-supplied attributes such as aria-expanded are untrusted and never exempt a click from approval.
     const navigation=action.action==='click'&&target.node.role==='a'&&/^https?:/.test(target.node.href||'')&&await target.handle.getAttribute('download')===null&&!/\b(logout|signout|delete|remove|unsubscribe)\b/i.test(target.node.href);
-    const disclosure=action.action==='click'&&['true','false'].includes(target.node.expanded);
-    const gated=['fill','key','desktop_click','desktop_type','desktop_key'].includes(action.action)||action.action==='click'&&!navigation&&!disclosure;
+    const sawWorkWindow=this.hostTasks.has(taskId);
+    const gated=['fill','key','desktop_click','desktop_type','desktop_key'].includes(action.action)||action.action==='click'&&(!navigation||sawWorkWindow)||action.action==='open'&&sawWorkWindow;
     if(gated&&!approved){
       const description=describeAction(action,target?.node);const fingerprint=await this.fingerprint(action);
       const approval=this.store.save('approvals',{chatId:this.store.get('computerTasks',taskId)?.chatId,type:'computer_action',content:description,reason:'Review this exact action in Sentinel’s computer.',status:'pending',taskId,expiresAt:new Date(Date.now()+120000).toISOString()});
@@ -149,7 +153,8 @@ export class ComputerRuntime extends EventEmitter{
     signal?.throwIfAborted();
     if(action.action==='observe')return {observed:true};
     if(action.action==='open'){const url=await publicUrl(action.url);signal?.throwIfAborted();if(/\b(logout|signout|delete|unsubscribe)\b/i.test(url))throw Error('That address may change an account. Open it yourself after reviewing it.');await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});return {url:page.url(),title:await page.title()};}
-    if(action.action==='click'){if(navigation)await publicUrl(target.node.href);signal?.throwIfAborted();await target.handle.click({timeout:5000});return {action:'click',target:target.node.name,outcome:'Input dispatched; the next observation must verify its effect.'};}
+    if(action.action==='click'&&navigation){const url=await publicUrl(target.node.href);signal?.throwIfAborted();await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});return {url:page.url(),title:await page.title()};}
+    if(action.action==='click'){signal?.throwIfAborted();await target.handle.click({timeout:5000});return {action:'click',target:target.node.name,outcome:'Input dispatched; the next observation must verify its effect.'};}
     if(action.action==='fill'){await target.handle.fill(action.text,{timeout:5000});if(await target.handle.inputValue()!==action.text)throw Error('The field value did not match after typing.');return {verified:true,target:target.node.name};}
     if(action.action==='key'){await page.keyboard.press(action.key);return {dispatched:true};}
     if(action.action==='scroll'){await page.mouse.wheel(0,action.direction==='down'?600:-600);return {dispatched:true};}
@@ -197,6 +202,7 @@ export class ComputerRuntime extends EventEmitter{
     const task=this.store.get('computerTasks',id);if(!task)throw Error('Computer task not found.');
     this.controllers.get(id)?.abort();
     for(const [key,value] of this.pending)if(value.taskId===id){this.pending.delete(key);this.store.patch('approvals',key,{status:'cancelled'});}
+    this.hostTasks.delete(id);
     this.changed(id,{status:'cancelled',progress:'Stopped. No further actions will be dispatched.'});return {stopped:true,id};
   }
   startSearch(chatId,query){
@@ -215,7 +221,11 @@ export class ComputerRuntime extends EventEmitter{
   async searchBrowser(query,signal){
     signal?.throwIfAborted();
     await this.browser();
-    const page=await this.context.newPage();this.page=page;page.setDefaultTimeout(5000);
+    const previous=this.searchPage,page=await this.context.newPage();this.page=page;this.searchPage=page;page.setDefaultTimeout(5000);
+    // Close only the tab an earlier search opened, and only if no computer task has moved onto it.
+    // Tabs a task uses are left alone so unfinished work and pending approvals are never discarded.
+    const taskActive=this.store.list('computerTasks').some(t=>t.kind!=='search'&&['queued','running','awaiting_approval','paused'].includes(t.status));
+    if(previous&&previous!==page&&!previous.isClosed()&&!taskActive)await previous.close().catch(()=>{});
     let results=[];
     try{
       const response=await fetch(`https://www.bing.com/search?format=rss&q=${encodeURIComponent(query)}`,{redirect:'error',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000)});
@@ -245,7 +255,7 @@ export class ComputerRuntime extends EventEmitter{
   async close(){for(const id of this.controllers.keys())this.stop(id);await this.connection?.close();}
 }
 function safeError(error){return error instanceof z.ZodError?'The local worker returned an unsupported action; nothing was dispatched.':String(error.message||'Computer task failed.').slice(0,350).replace(/Bearer\s+\S+/gi,'[redacted]');}
-function describeAction(action,node){if(action.action==='fill')return `Type ${JSON.stringify(action.text)} into ${node.name||node.role}.`;if(action.action==='click')return `Activate ${JSON.stringify(node.name||node.role)}.`;if(action.action==='desktop_type')return `Type ${JSON.stringify(action.text)} into the focused desktop application.`;if(action.action==='desktop_click')return `Click position ${action.x}, ${action.y} on Sentinel’s desktop.`;return `Press ${action.key} in Sentinel’s ${action.action==='key'?'browser':'desktop'}.`;}
+function describeAction(action,node){if(action.action==='open')return `Open ${action.url} in Sentinel’s browser. Your work window was shared with this task, so review the address for private details.`;if(action.action==='click'&&node?.role==='a'&&node.href)return `Follow the link ${JSON.stringify(node.name||node.href)} to ${node.href}.`;if(action.action==='fill')return `Type ${JSON.stringify(action.text)} into ${node.name||node.role}.`;if(action.action==='click')return `Activate ${JSON.stringify(node.name||node.role)}.`;if(action.action==='desktop_type')return `Type ${JSON.stringify(action.text)} into the focused desktop application.`;if(action.action==='desktop_click')return `Click position ${action.x}, ${action.y} on Sentinel’s desktop.`;return `Press ${action.key} in Sentinel’s ${action.action==='key'?'browser':'desktop'}.`;}
 
 export async function localPlan({goal,scene,history,signal,request=fetch}){
   const {image,...structure}=scene;
