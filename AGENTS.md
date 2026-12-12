@@ -2,6 +2,24 @@
 
 Read README.md, docs/PRD.md, docs/PLATFORMS.md, docs/ROADMAP.md, and any current task checkpoint before implementation. The repository contains a React/Node development preview. Also read docs/STATUS.md, docs/PRODUCT-DIRECTION.md and docs/decisions/0001-local-preview.md; do not describe a planned or unqualified feature as shipped.
 
+## Working as part of the AI team
+
+Several AI coding tools work on this repository: Claude Code, Codex/ChatGPT and Gemini. They do not talk to each other directly; the repository is how they coordinate. `CLAUDE.md` and `GEMINI.md` point here, so these rules apply to every tool.
+
+- **Start with [HANDOFF.md](HANDOFF.md).** It lists who owns which task, what is ready, what is waiting on Allen, and the latest handoff notes. Work only on a task assigned to you and marked Ready. If none is, stop and ask.
+- **One tool per branch.** Name branches `<tool>/<task-id>-<short-name>` (for example `codex/T2-cognitive-mode`). A task is taken if any open pull request branch contains its ID. Never commit to another tool's branch.
+- **Open a draft pull request early** and fill in `.github/pull_request_template.md` before asking for review.
+- **Update HANDOFF.md on your branch before you finish:** task status, one log line, and anything the next tool must know. Keep the task-specific checkpoint under `work/` as well when working locally; `work/` is not published, so anything another tool needs goes in HANDOFF.md or the pull request.
+- **Never merge, push to `main` or force-push.** Allen decides what is merged.
+- **Use synthetic data only** in tests, screenshots, logs and pull requests. Never commit keys, personal screen content, claims data or recordings.
+- **Say what you did not test.** Report the OS, browser, model and scope you actually ran.
+
+### Computer-control safety rules (do not weaken)
+
+1. Page-supplied attributes (for example `aria-expanded`, `role`, labels) never exempt an action from approval.
+2. Plain links are followed with a checked direct navigation, never by invoking click handlers without approval.
+3. Once a task has seen the user's work window, opening an address or following a link requires approval.
+
 ## Architecture constraints
 
 - macOS, Windows, and Linux are required product targets. Keep shared orchestration, policy, verification, memory, and accessible UI separate from native adapters. A single-platform preview does not satisfy general release; browser-only Windows/Linux support is insufficient.
