@@ -1,0 +1,57 @@
+# Handoff board
+
+**Every AI coding tool reads this file before starting work and updates it before finishing.** This is the shared source of truth for Claude Code, Codex/ChatGPT and Gemini working on Sentinel AE. Allen (product owner) decides what gets merged.
+
+Last updated: December 12, 2026, by Claude.
+
+## How to use this board
+
+1. Read `AGENTS.md` (rules), then this file, then `docs/STATUS.md`.
+2. Pick only a task that is **assigned to you** and marked **Ready**. If nothing is assigned to you, stop and ask Allen.
+3. Check open pull requests. A task is taken if an open PR branch contains its ID (for example `T1`). Never work on a task or branch another tool already has open.
+4. Create your branch: `<tool>/<task-id>-<short-name>`, for example `claude/T1-contextual-reader`, `codex/T2-cognitive-mode`, `gemini/T6-switch-access`.
+5. Open a **draft** pull request early, so the other tools can see the task is in progress.
+6. Before you finish: run `npm test` and `npm run build`, fill in the pull request template, and update this file on your branch: task status, a line in the log, and anything the next tool needs.
+7. Never merge, never push to `main`, never force-push someone else's branch.
+
+## Waiting on Allen
+
+| Item | What is needed |
+| --- | --- |
+| PR #5: approval and privacy hardening | Run the Mac test prompt in the PR comments, then merge. Live Chromium check already passed 10/10. |
+| Decision D1: PR #1 stack (#1, #3, #4) | PR #1 is a separate Python/Qt implementation (broker, native helpers, accessible navigator) by Devin; #3 and #4 build on it. None of it is in `main`, which is the Node/React app. Decide: merge it alongside, port the useful parts into the Node app, or close it. Until decided, no tool works on that stack. |
+| Decision D2: what to park | Proposed: pause the hardware track, hide the Docker Linux desktop from end users (keep for developers), and stop saving persistent voice fingerprints. Needs Allen's yes or no (task T10). |
+
+## Task board
+
+Status values: **Ready**, **In progress** (open PR), **Blocked**, **Review** (PR ready for review), **Done** (merged), **Backlog** (not assigned yet).
+
+| ID | Task | Owner | Status | Notes |
+| --- | --- | --- | --- | --- |
+| T1 | Contextual screen reader, browser first: combine accessibility tree and screenshot, "what matters here" summary, user reading order, ask-anything about the screen, flag unlabeled or skipped elements | Claude | Ready | Core of the product vision. Defines the screen-description contract that T4 uses. |
+| T2 | Cognitive support mode: plain-language setting, step-by-step guidance, "where was I" recap, pacing controlled by the user | Codex | Ready | Preference lives in My Sentinel. Must work by voice and text. |
+| T3 | Voice-guided setup: first-run setup Sentinel talks you through, accessible key entry, path to a signed installer | Unassigned | Backlog | Signing needs Allen's Apple Developer account and Mac. |
+| T4 | Low-vision mode: highlight or magnify the area Sentinel is describing (Swift companion) | Claude Code on Allen's Mac | Blocked | Waits for T1's contract. Must be built and tested on macOS. |
+| T5 | Provider-neutral model adapters: Claude, OpenAI and local models alongside Gemini | Codex | Ready | Keep ADR 0002 sharing rules; key isolation tests must still pass. |
+| T6 | Voice-only and switch access for every Sentinel control, including stop and approvals | Gemini | Ready | Follow AGENTS.md accessibility rules; add keyboard and switch tests. |
+| T7 | Teach once: record a workflow in Sentinel's browser, replay with approvals | Unassigned | Backlog | Replays must go through the action broker and approval gates. |
+| T8 | Persona and continuity: steady personality, memory across days, polite proactive notices | Unassigned | Backlog | No hidden data sharing; proactive notices must be easy to turn off. |
+| T9 | Code Mode for read-only tools: model writes one script that calls vault, memory and search lookups in a locked sandbox | Unassigned | Backlog | Read-only tools only. Computer actions stay step by step with approvals. |
+| T10 | Park hardware track, hide Docker desktop from users, drop persistent voice fingerprints | Unassigned | Blocked | Waits for decision D2. |
+
+## Review pairing
+
+The tool that builds a task does not review it. Default reviewers:
+
+- Claude builds: Codex reviews (comment `@codex review` on the PR).
+- Codex builds: Claude or Gemini reviews.
+- Gemini builds: Claude or Codex reviews.
+
+Reviewers check the safety rules in `AGENTS.md` first, then tests, then accessibility.
+
+## Log
+
+Newest first. One line per handoff: date, tool, task, what happened, what is next.
+
+- 2026-12-12, Claude: set up this board, shared rule files for Claude, Codex and Gemini, and the PR template. Next: Allen reviews this PR and PR #5; Claude starts T1 when Allen says go.
+- 2026-12-12, Claude: PR #5 opened (approval bypass, work-window privacy, timezone, search tabs). 67 unit tests and 10/10 live Chromium checks pass. ChatGPT reviewed and agreed. Mac companion test outstanding.
