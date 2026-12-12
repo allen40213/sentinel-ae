@@ -1,0 +1,43 @@
+{
+  "name": "sentinel-ae",
+  "version": "1.0.0",
+  "description": "Sentinel Accessibility Engine local voice and computer workspace",
+  "scripts": {
+    "prepare:speakers": "node scripts/prepare-speakers.mjs",
+    "prepare:meeting": "node scripts/prepare-meeting.mjs",
+    "prepare:wake": "node scripts/prepare-wake.mjs",
+    "dev": "node --env-file-if-exists=.env.local server/index.mjs",
+    "build": "vite build",
+    "start": "NODE_ENV=production node --env-file-if-exists=.env.local server/index.mjs",
+    "test": "node --test test/*.test.mjs",
+    "computer:start": "node scripts/computer-start.mjs",
+    "docs:screenshots": "node scripts/capture-docs.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "Apache-2.0",
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/express": "^5.0.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "@google/genai": "^3.9.0",
+    "@huggingface/transformers": "^4.3.2",
+    "@trycua/cua": "0.31.22",
+    "express": "^5.3.0",
+    "lucide-react": "^1.90.0",
+    "playwright": "1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "ws": "^8.23.2",
+    "zod": "^4.6.7"
+  }
+}

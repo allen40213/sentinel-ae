@@ -1,9 +1,11 @@
 # Sentinel AE Product Requirements
 
-Version 0.2
+Version 0.2 — original release architecture
 Date December 7, 2026  
 Product owner Allen Horn  
-Status Proposed architecture and engineering handover
+Status Release requirements; current preview differs as documented below
+
+> **December 12, 2026 status update:** The repository now contains a React/Node local development prototype and a macOS context/orb companion. The original release specification below remains a target, not a statement of shipped behavior. See [current product direction](PRODUCT-DIRECTION.md), [implementation status](STATUS.md), [hardware proposal](HARDWARE.md), and [the architecture decision](decisions/0001-local-preview.md) for the implemented stack, authorized hosted-conversation deviation, expanded memory/meeting requirements and remaining gates.
 
 ## Product objective and scope
 
@@ -15,7 +17,7 @@ This PRD specifies the system to implement. Performance figures are engineering 
 
 ### Initial product boundary
 
-The first general release MUST support selected workflows in a dedicated Chromium profile and a native desktop fixture on each of macOS, Windows, and a declared Linux desktop configuration. Initial engineering spikes and development previews may be delivered per platform, but a single-platform preview does not satisfy the product release gate. Subsequent qualification adds authorized enterprise applications, including native applications with incomplete accessibility metadata. The public project begins as a design-stage repository.
+The first general release MUST support selected workflows in a dedicated Chromium profile and a native desktop fixture on each of macOS, Windows, and a declared Linux desktop configuration. Initial engineering spikes and development previews may be delivered per platform, but a single-platform preview does not satisfy the product release gate. Subsequent qualification adds authorized enterprise applications, including native applications with incomplete accessibility metadata. The project began as a design-stage repository; the current preview is documented separately.
 
 Arbitrary remote desktops, every Linux distribution/compositor, cloud inference, autonomous credential entry, universal application compatibility, and automatic source-code repair across third-party applications are outside the first release. Windows UI Automation and Linux AT-SPI are required native adapters. Interfaces reached through remote desktop can use visual assistance, but underlying semantic access is unavailable unless an approved remote adapter supplies it.
 

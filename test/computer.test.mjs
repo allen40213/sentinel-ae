@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync,rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { EventEmitter } from 'node:events';
+import { openStore } from '../server/store.mjs';
+import { ComputerRuntime,publicUrl,isPrivateAddress } from '../server/computer.mjs';
+import { executeAgentTool,toolDeclarations } from '../server/agent.mjs';
+import { serveVoice } from '../server/voice.mjs';
+import { voiceCommand } from '../src/wake-phrase.mjs';
+
+function fixture(t){
+  const dir=mkdtempSync(join(tmpdir(),'sentinel-computer-'));const store=openStore(join(dir,'test.sqlite'));
+  const runtime=new ComputerRuntime(store,()=>({}),{planner:async()=>({action:'finish',summary:'Fixture action verified.'})});
+  let clicks=0;
+  const element={isConnected:true,value:'',outerHTML:'<button>Save fixture</button>',innerText:'Save fixture',getAttribute:()=>null};
+  const handle={evaluate:async fn=>fn(element),getAttribute:async()=>null,click:async()=>{clicks++;},fill:async value=>{element.value=value;},inputValue:async()=>element.value};
+  const page={url:()=> 'https://fixture.example/',keyboard:{press:async()=>{}},mouse:{wheel:async()=>{}}};
+  runtime.browser=async()=>page;runtime.observe=async()=>({url:page.url(),nodes:[],revision:1,source:'fixture',clicks});runtime.screenshot=async()=>Buffer.from('fixed fixture screen');
+  runtime.refs.set('1:1',{handle,node:{role:'button',name:'Save fixture'},url:page.url(),captured:Date.now()});
+  t.after(async()=>{await runtime.queue;await runtime.close();store.close();rmSync(dir,{recursive:true,force:true});});
+  return {store,runtime,element,clicks:()=>clicks};
+}
+async function pending(f){
+  const task=f.store.save('computerTasks',{chatId:'main',status:'running',goal:'Save synthetic fixture',steps:0});
+  f.runtime.controllers.set(task.id,new AbortController());f.runtime.histories.set(task.id,[]);
+  const result=await f.runtime.perform({action:'click',ref:'1:1'},{taskId:task.id});
+  f.store.patch('computerTasks',task.id,{status:'awaiting_approval',approvalId:result.approvalId});
+  return {task,...result};
+}
+test('computer inputs require approval and an approval dispatches only once',async t=>{
+  const f=fixture(t),p=await pending(f);assert.equal(f.clicks(),0);assert.equal(p.approvalRequired,true);
+  await f.runtime.decide(p.approvalId,'approved');await f.runtime.queue;
+  assert.equal(f.clicks(),1);assert.equal(f.store.get('approvals',p.approvalId).status,'approved');
+  await assert.rejects(f.runtime.decide(p.approvalId,'approved'),/no longer/);assert.equal(f.clicks(),1);
+});
+test('changed target and expired approval cannot dispatch an input',async t=>{
+  const f=fixture(t),p=await pending(f);f.element.outerHTML='<button>Delete account</button>';
+  await assert.rejects(f.runtime.decide(p.approvalId,'approved'),/changed|expired/);assert.equal(f.clicks(),0);
+  f.runtime.controllers.clear();f.store.patch('computerTasks',p.task.id,{status:'paused'});
+  const p2=await pending(f);f.store.patch('approvals',p2.approvalId,{expiresAt:'2000-01-01T00:00:00Z'});
+  await assert.rejects(f.runtime.decide(p2.approvalId,'approved'),/changed|expired/);assert.equal(f.clicks(),0);
+});
+test('stop during model planning prevents a late action from being dispatched',async t=>{
+  const f=fixture(t);let finish,started;const beginning=new Promise(resolve=>{started=resolve;});
+  f.runtime.planner=()=>{started();return new Promise(resolve=>{finish=resolve;});};
+  const task=f.runtime.start('main','Do a synthetic action');await beginning;f.runtime.stop(task.id);
+  finish({action:'click',ref:'1:1'});await f.runtime.queue;
+  assert.equal(f.clicks(),0);assert.equal(f.runtime.task(task.id).status,'cancelled');assert.equal(f.store.list('approvals').length,0);
+});
+test('restart pauses uncertain work instead of replaying it',t=>{
+  const f=fixture(t);const task=f.store.save('computerTasks',{chatId:'main',status:'running',goal:'Uncertain action'});
+  new ComputerRuntime(f.store,()=>({}));assert.equal(f.store.get('computerTasks',task.id).status,'paused');assert.equal(f.clicks(),0);
+});
+test('browser navigation blocks private destinations and credential-bearing URLs',async()=>{
+  for(const url of ['http://127.0.0.1/','http://[::1]/','http://169.254.169.254/','http://192.168.1.2/','http://host.docker.internal/','file:///etc/passwd','https://user:secret@example.com/'])await assert.rejects(publicUrl(url),/public|Private/);
+  await assert.rejects(publicUrl('https://rebound.example/',async()=>[{address:'10.0.0.1'}]),/Private/);
+  assert.equal(await publicUrl('https://public.example/',async()=>[{address:'93.184.216.34'}]),'https://public.example/');
+  assert.equal(isPrivateAddress('172.16.0.1'),true);
+});
+test('worker has no arbitrary shell action and task tools are conversation scoped',async t=>{
+  const f=fixture(t);await assert.rejects(f.runtime.perform({action:'run_shell',command:'echo unsafe'}));
+  await assert.rejects(f.runtime.perform({action:'open',url:'https://example.com',command:'unexpected field'}));
+  const task=f.store.save('computerTasks',{chatId:'other',status:'done',goal:'Private task'});
+  await assert.rejects(executeAgentTool(f.store,'main','get_task_status',{task_id:task.id},{computer:f.runtime}),/not found/);
+  assert.ok(toolDeclarations.some(t=>t.name==='search_web'));assert.ok(toolDeclarations.some(t=>t.name==='start_computer_task'));
+  assert.equal(toolDeclarations.some(t=>/approve/.test(t.name)),false);
+});
+test('voice delegates computer work immediately and receives actual completion updates',async t=>{
+  const f=fixture(t);class Socket extends EventEmitter{readyState=1;messages=[];send(s){this.messages.push(JSON.parse(s));}close(){this.readyState=3;this.emit('close');}}
+  const socket=new Socket(),computer=new EventEmitter();let callbacks,toolResponses=[],clientTurns=[];
+  computer.start=(_chatId,goal)=>({id:'delegated',status:'queued',goal});
+  const call=serveVoice(socket,{store:f.store,chatId:'main',getConfig:()=>({apiKey:'test-only'}),computer,connect:async options=>{callbacks=options.callbacks;return {sendClientContent:v=>clientTurns.push(v),sendToolResponse:v=>toolResponses.push(v),close(){}};}});
+  await call.ready;try{
+  await callbacks.onmessage({toolCall:{functionCalls:[{id:'call-1',name:'start_computer_task',args:{goal:'Inspect the current screen'}}]}});
+  assert.equal(toolResponses[0].functionResponses[0].response.result.status,'queued');assert.ok(socket.messages.some(m=>m.type==='ready'));
+  await callbacks.onmessage({serverContent:{turnComplete:true}});
+  computer.emit('task',{id:'delegated',chatId:'main',status:'done',result:'Observed the fixture screen.'});
+  assert.ok(clientTurns.some(turn=>JSON.stringify(turn).includes('Observed the fixture screen.')));
+  assert.ok(socket.messages.some(m=>m.type==='task_update'));
+  }finally{call.stop();}
+});
+test('natural hang-up requests end a call without interpreting a negative as a command',()=>{
+  assert.equal(voiceCommand('No, can you hang up?'),'end');assert.equal(voiceCommand('Please end the call.'),'end');assert.equal(voiceCommand("Don't hang up"),null);assert.equal(voiceCommand('Explain how to hang up'),null);
+});
+test('spoken action approval is bound to the action presented in that call',async t=>{
+  const f=fixture(t);class Socket extends EventEmitter{readyState=1;send(){}close(){this.readyState=3;this.emit('close');}}
+  const computer=new EventEmitter();let callbacks,decisions=[];
+  computer.decide=async(...args)=>{decisions.push(args);};
+  const call=serveVoice(new Socket(),{store:f.store,chatId:'main',getConfig:()=>({apiKey:'test-only'}),computer,connect:async options=>{callbacks=options.callbacks;return {sendClientContent(){},close(){}};}});
+  await call.ready;try{
+    await callbacks.onmessage({serverContent:{inputTranscription:{text:'approve action',finished:true}}});assert.equal(decisions.length,0);
+    await callbacks.onmessage({serverContent:{turnComplete:true}});
+    computer.emit('task',{id:'task',chatId:'main',status:'awaiting_approval',approvalId:'exact-action',progress:'Activate Save fixture.'});
+    await callbacks.onmessage({serverContent:{inputTranscription:{text:'approve action',finished:true}}});
+    assert.deepEqual(decisions,[['exact-action','approved']]);
+  }finally{call.stop();}
+});

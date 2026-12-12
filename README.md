@@ -1,81 +1,125 @@
 # Sentinel AE
 
-## Sentinel Accessibility Engine
+**An accessibility tool that meets you where you are.**
 
-**A proposed local accessibility engine for macOS, Windows, and Linux that preserves spatial context and helps people operate web and desktop interfaces.**
+Sentinel Accessibility Engine helps people understand, remember and act within systems that would otherwise exclude them. It is built around voice, contextual screen awareness, personal access preferences and a computer workspace of its own.
 
-Sentinel AE combines accessibility trees, screen capture, local OCR, and local vision models to answer two practical questions: **What is on this screen, and how can I complete my task?** It translates user intent into bounded actions with explicit state checks, accessible feedback, and confirmation before consequential changes.
+**Status: local development prototype.** This repository now includes the React/Node application, a macOS context/orb companion, local meeting and memory services, and tests. The portable hardware is a researched proposal. Neither the complete cross-platform product nor the portable device has been qualified for release.
 
-**Project owner:** [Allen Horn](https://github.com/allen40213)  
-**Status:** Architecture and product requirements. The engine has not yet been implemented or benchmarked.  
-**Product goal:** Verified computer use and adaptive accessibility across **macOS, Windows, and Linux**. All three platforms are required for the first general release.
+![Sentinel Talk screen: a glowing fog orb, prominent Call Sentinel button, microphone-off status, optional hands-free control and text alternative.](docs/images/talk-desktop.png)
 
-## Why this project exists
+*Actual application UI, captured with disposable synthetic data. No microphone or live model connection was used. [Full screenshot gallery and text descriptions](docs/UI-GALLERY.md).*
 
-Sequential speech is essential for many people, but complex visual interfaces can force users to hold layout and navigation context in working memory. Sentinel AE aims to reduce that burden through spatial summaries, direct navigation, persistent task context, and user-selected presentation modes. It supplements existing assistive technology, including VoiceOver, NVDA, Narrator, and Orca.
+## What is in the prototype
 
-Descriptions preserve the application's original labels and distinguish observed content from inferred meaning. For example: “The navigation panel is on the left. The main panel contains three requests. The selected request has a Submit button at the lower right.”
+| Area | Current implementation | Important boundary |
+| --- | --- | --- |
+| Voice-first interface | Talk landing page, phone controls, animated fog orb, optional transcript/text, local wake detection. | Live conversation uses a configured hosted service. Wake reliability is not qualified. |
+| Work context | macOS floating orb, compact call controls, bounded native accessibility observations. | Prior-application restoration is attempted; exact window/tab restoration and host-app input are not implemented. |
+| Own computer and browser | Local Docker Linux desktop, Chromium, web search, local specialist and serialized action queue. | The dedicated guest is separate from host control. Citrix is unverified. |
+| My Sentinel | Voice-led introduction, confirmed preferences and recall of captured conversations. | Remembering a reading-order preference does not yet implement a universal contextual screen reader. |
+| Obsidian Brain | Scoped Markdown vault connection, local retrieval, linked-note graph and accessible connection list. | Explicit note links drive the graph; retrieval is lexical, not semantic embeddings. |
+| Meetings and training | Local transcription, draft notes, first-person clarification questions, invitation cues, linked Brain export. | Chunk/model latency applies. Questions are not automatically spoken into meetings. |
+| Speaker attribution | Local turn/overlap analysis and voice embeddings, tentative name clues, corrections, opt-in remembered profiles. | Unknown/overlapping speakers remain uncertain; no identity guarantee. |
 
-## Planned capabilities
+![Brain view showing connected synthetic notes, graph navigation and an accessible connection list.](docs/images/brain.png)
 
-| Capability | Intended behavior |
-| --- | --- |
-| Dual stream introspection | Fuse native accessibility or browser DOM/AX structure with platform screen capture, local OCR, and local visual interpretation on all three operating systems. |
-| Intent driven computer use | Turn a goal into an inspect, act, and verify workflow with bounded recovery. |
-| Accessibility adaptation | Offer spatial speech, high contrast focus, simplified steps, keyboard and switch access, and alternatives to dragging. |
-| Local recursive memory | Keep user-approved preferences, task checkpoints, and verified application recipes in a local vault. |
-| Enterprise inspection | Build versioned action maps from authorized runtime observations, with optional Craft Anything and Reverse Engineer Anything adapters. |
+![Meeting view showing a saved synthetic training session, speaker attribution and a first-person clarification question.](docs/images/meetings.png)
 
-## Proposed architecture
+## Software first: use the device you already own
 
-```mermaid
-flowchart TD
-    User[User goal and preferences] --> Coordinator[Local Python coordinator]
-    Native[macOS AX / Windows UIA / Linux AT-SPI adapters] --> Observation[Timestamped spatial scene graph]
-    Browser[Playwright and CDP] --> Observation
-    Vision[Platform capture, local OCR, and local VLM] --> Observation
-    Observation --> Introspection[Introspection agent]
-    Introspection --> Compliance[Compliance Mapping agent]
-    Introspection --> Remediation[Remediation agent]
-    Compliance --> Remediation
-    Coordinator --> Remediation
-    Remediation --> Broker[Policy and action broker]
-    Broker --> Consent[Accessible confirmation when required]
-    Consent --> Execution[One serialized action executor]
-    Execution --> Verification[Self Healing Verification Loop]
-    Verification --> Observation
-    Vault[Local preference and recipe vault] <--> Coordinator
+The main delivery goal is **a signed-in Sentinel application**, with an approved local companion for deeper computer access. People should not need to buy a dedicated device to use Sentinel. Web access can provide the account and service experience; native screen/input access needs the appropriate companion and permissions. Account sign-in and multi-user deployment are planned, not part of the present loopback preview.
+
+Offer three paths: **software only**, **software with a small companion controller**, and **standalone portable AI hardware**. A small companion can leave processing on a paired computer; the standalone device has to carry its own compute and battery. These delivery options are planned. See [software-first delivery and cost strategy](docs/SOFTWARE-DELIVERY.md).
+
+## Optional portable hardware: eyes, ears and hands
+
+For environments where a hardware approach is useful and permitted, the proposed device combines a small battery-powered tablet, local AI and a hardware computer-control bridge. It should capture the actual work screen, listen to the user and meeting audio, and operate keyboard/mouse input without installing Sentinel on the target computer.
+
+The current lower-cost research baseline is an **8 GB physical-RAM Headwolf FPad5** plus **NanoKVM-USB** and connection accessories: approximately **$190–230** before tax, shipping, cellular service and target-specific adapters. This is an engineering estimate, not a tested kit or buying recommendation. Reusing a compatible tablet may reduce cost.
+
+LFM3-Omni-2B is a candidate small local voice/vision model. Its documented realtime interface is turn-based with cancellation. The proposed independent listening worker would support interruption while speech or screen work runs. This must not be confused with a verified native full-duplex LLM. Model adapters should remain replaceable; the present application is not yet model agnostic end to end.
+
+Read the [hardware proposal, sources, compatibility gaps and acceptance tests](docs/HARDWARE.md). No Android port, battery/thermal measurements, universal USB-C connection or hardware validation is claimed.
+
+## Run the local preview
+
+Requires Node.js 24 or newer. Run from the repository root:
+
+```sh
+npm ci
+npm run build
+npm start
 ```
 
-All four agent roles share structured contracts. Only the action broker can authorize execution; agents do not receive unrestricted mouse, keyboard, shell, or browser control. Local screen processing does not prevent an application from communicating with its own servers during an authorized workflow.
+Open **http://127.0.0.1:4317/**. Configure the conversation service in Settings for live voice/text. Credentials stay in the ignored local environment file; never commit it. Without credentials, local UI, vault exploration and other non-hosted features remain available when their dependencies are prepared.
 
-## Project documents
+Additional capabilities have separate prerequisites:
 
-- [Product requirements and engineering handover](docs/PRD.md)
-- [Implementation roadmap and milestone gates](docs/ROADMAP.md)
-- [Platform support and adapter requirements](docs/PLATFORMS.md)
-- [Platform and inspection integration references](docs/REFERENCES.md)
-- [Instructions for coding assistants](AGENTS.md)
-- [Python dependency input](requirements.in)
+```sh
+# Local wake phrase and meeting transcription assets (downloads)
+npm run prepare:wake
+npm run prepare:meeting
 
-## Development starting point
+# Local speaker segmentation and voice embeddings (downloads)
+npm run prepare:speakers
 
-The shared foundation is Python 3.11 or newer, an accessible Qt desktop interface, a local llama.cpp inference service, and a dedicated Chromium automation profile. Native adapters provide each operating system's accessibility, capture, input, and permission integration.
+# Rebuild after preparing browser model assets
+npm run build
 
-| Platform | Accessibility and capture | Local inference |
-| --- | --- | --- |
-| macOS | AXUIElement, ScreenCaptureKit, and Vision OCR. | Metal acceleration on Apple Silicon, with a tested CPU fallback. |
-| Windows | UI Automation, Windows.Graphics.Capture, and local OCR. | Tested CPU baseline; CUDA or Vulkan acceleration on certified hardware. |
-| Linux | AT-SPI2, PipeWire capture through desktop portals on Wayland, and local OCR; a separately tested X11 adapter. | Tested CPU baseline; CUDA or Vulkan acceleration on certified hardware. |
+# Dedicated Linux desktop/browser: requires Docker Desktop
+npm run computer:start
 
-Platform development previews may arrive separately. A macOS-only preview does not satisfy the cross-platform product goal. The first general release requires verified browser and native desktop workflows on macOS, Windows, and a declared Linux desktop configuration.
+# Optional macOS orb/context companion: requires Swift toolchain
+node scripts/build-companion.mjs
+```
 
-`requirements.in` describes the initial Python dependency set. It is not a validated release lock, and installing it does not produce a working Sentinel AE application. The first milestone must generate and verify a dependency lock on the selected macOS and Python versions.
+Local computer interpretation, meeting analysis and memory answers also require the configured Ollama model. Defaults and environment overrides, platform permissions, capture limitations and all feature workflows are documented in [local development](docs/LOCAL-DEVELOPMENT.md). The current desktop model is not assumed to fit the proposed tablet.
 
-## Privacy and control
+The server binds to loopback. Responsive mobile screenshots show layout only; they do not establish a phone deployment or access to desktop-native services from a phone.
 
-The proposed default keeps screen frames, OCR, model inference, user preferences, and inspection evidence on the device. Raw frames remain in a bounded memory buffer unless the user explicitly enables an evidence export. The engine pauses for credentials and protected screens, supports an accessible emergency stop, and requires specific confirmation for irreversible or externally consequential changes.
+## Architecture and product direction
 
-## Contributing and licensing
+```mermaid
+flowchart LR
+    User[Voice or optional text] --> UI[Sentinel UI and orb]
+    UI <--> Conversation[Configured conversation service]
+    Conversation --> Broker[Typed tools and action broker]
+    Broker --> Computer[Dedicated local Linux computer and Chromium]
+    Computer --> Specialist[Local computer specialist]
+    Broker <--> Memory[My Sentinel and conversation memory]
+    Memory <--> Vault[Selected Obsidian Markdown vault]
+    Vault --> Brain[Brain graph and accessible list]
+    Audio[Meeting audio] --> Speech[Local transcription and speaker workers]
+    Speech --> Notes[Local notes and first-person questions]
+    Notes --> Vault
+```
 
-The roadmap identifies the first engineering tasks. Accessibility requirements must be evaluated with people who use the relevant access methods. No software license has been selected for this project; public visibility alone does not grant a reuse license.
+The original macOS, Windows and Linux release objective remains. This development preview does not satisfy those platform gates. The expanded direction includes configurable reading order, a skill creator, reusable workflows, orchestration/sub-agents, external-tool plugins and portable local inference. Those remain clearly separated from the implemented preview.
+
+- [Current product direction and requirements](docs/PRODUCT-DIRECTION.md)
+- [Implementation status and verification](docs/STATUS.md)
+- [UI gallery and screenshot reproduction](docs/UI-GALLERY.md)
+- [Software-first delivery](docs/SOFTWARE-DELIVERY.md) and [optional hardware design](docs/HARDWARE.md)
+- [Architecture decision: current preview and original PRD](docs/decisions/0001-local-preview.md)
+- [Original product requirements](docs/PRD.md), [roadmap](docs/ROADMAP.md), [platform requirements](docs/PLATFORMS.md)
+- [Integration references](docs/REFERENCES.md) and [coding instructions](AGENTS.md)
+
+## Privacy and verification
+
+Chats and captured meeting text persist locally. Live conversation and confirmed preferences use the configured hosted conversation service; selected vault passages are shared only when the separate setting permits it. Local speaker embeddings are not included in Brain exports. Remembered named voice profiles require explicit permission. See the development guide for retention, correction and deletion limits.
+
+```sh
+npm test
+npm run build
+```
+
+For this publication, **53 tests passed**, the production build passed, and six screenshots were captured from the real UI using synthetic fixtures without page errors. These checks do not certify assistive-technology interoperability, live meeting accuracy, Citrix, hardware performance or all three operating systems. See [the evidence and limitations](docs/STATUS.md).
+
+## Help shape Sentinel
+
+Better approaches are welcome. We need help with accessible interaction, local voice performance, smaller and cheaper KVM hardware, native platform access and dependable skills. Share the problem, your proposed solution and what you have actually tested. See [contributing](CONTRIBUTING.md) and the [compact hardware and industrial design brief](docs/DESIGN.md). The brief describes an ambition; there is no custom Sentinel PCB or validated enclosure yet.
+
+## Licensing
+
+Sentinel's original code and documentation are open source under the [Apache License 2.0](LICENSE). Dependencies, referenced hardware projects and downloaded models retain their respective licenses; they are not relicensed by this repository. `requirements.in` is retained as the original Python architecture input, not the installer for this Node/React preview.

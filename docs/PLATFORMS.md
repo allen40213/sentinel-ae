@@ -4,7 +4,19 @@
 
 Sentinel AE must provide local accessibility intelligence and verified computer use on **macOS, Windows, and Linux**. The shared goal, policy, verification, and memory layers apply equally to all three. Native implementation differences belong behind adapters; they do not reduce Windows or Linux to browser-only support.
 
-The project is currently at the requirements stage. No operating system is certified yet. Development previews may arrive separately, while the first general release requires the common workflows below on all three operating systems.
+The project now includes a local React/Node preview with a Swift macOS companion and a Docker Linux guest. No operating system is certified for the complete release requirements yet. Development previews may arrive separately, while the first general release requires the common workflows below on all three operating systems.
+
+## Current preview coverage
+
+| Surface | Current state |
+| --- | --- |
+| macOS host | Local application and Swift orb/context helper implemented; general host input and full release qualification outstanding. |
+| Dedicated Linux guest | Docker desktop/Chromium worker implemented. This is not certification of a user's Linux desktop session. |
+| Windows host / Linux host | Native host adapters and assistive-technology qualification remain planned. |
+| Mobile browser layout | Narrow-layout screenshots exist; loopback-only hosting and desktop dependencies remain. |
+| Portable tablet/device | Research proposal only; no Android port or hardware benchmark. |
+
+The Python/Qt table below specifies the original release architecture. The actual preview uses React/Node; see [ADR 0001](decisions/0001-local-preview.md) and [STATUS](STATUS.md).
 
 ## Initial certification targets
 

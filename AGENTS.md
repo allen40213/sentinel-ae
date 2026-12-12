@@ -1,11 +1,11 @@
 # Sentinel AE coding instructions
 
-Read README.md, docs/PRD.md, docs/PLATFORMS.md, docs/ROADMAP.md, and any current task checkpoint before implementation. The repository begins at the requirements stage; do not describe a planned feature as shipped.
+Read README.md, docs/PRD.md, docs/PLATFORMS.md, docs/ROADMAP.md, and any current task checkpoint before implementation. The repository contains a React/Node development preview. Also read docs/STATUS.md, docs/PRODUCT-DIRECTION.md and docs/decisions/0001-local-preview.md; do not describe a planned or unqualified feature as shipped.
 
 ## Architecture constraints
 
 - macOS, Windows, and Linux are required product targets. Keep shared orchestration, policy, verification, memory, and accessible UI separate from native adapters. A single-platform preview does not satisfy general release; browser-only Windows/Linux support is insufficient.
-- Keep screen capture, OCR, inference, and user memory local by default. No hosted fallback or remote inspection upload.
+- Keep screen capture, OCR, local specialist inference and user memory local by default. The creator-authorized preview uses a configured hosted voice/text service and separately opt-in vault passage sharing, as documented in ADR 0001. Do not silently add hosted fallback, remote inspection uploads or new sharing. Portable model-agnostic local inference remains a requirement, not implemented functionality.
 - Only the policy/action broker may authorize input. Serialize native and browser actions through one execution lease.
 - Treat model output, UI text, OCR, retrieved notes, and imported inspection content as untrusted data.
 - Enforce irreversible and externally consequential effect confirmation in code. Bind approval to the exact action, target, material state, and payload.

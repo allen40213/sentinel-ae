@@ -34,3 +34,12 @@ models/*
 !models/manifest.example.json
 *.gguf
 .DS_Store
+
+# Local Node preview and downloaded speech assets
+node_modules/
+data/
+public/models/
+public/ort/
+test-results/
+playwright-report/
+node_modules
