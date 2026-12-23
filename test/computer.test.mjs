@@ -12,7 +12,7 @@ import { voiceCommand } from '../src/wake-phrase.mjs';
 
 function fixture(t){
   const dir=mkdtempSync(join(tmpdir(),'sentinel-computer-'));const store=openStore(join(dir,'test.sqlite'));
-  const runtime=new ComputerRuntime(store,()=>({}),{planner:async()=>({action:'finish',summary:'Fixture action verified.'})});
+  const runtime=new ComputerRuntime(store,()=>({}),{planner:async()=>({action:'finish',summary:'Fixture action verified.'}),verifier:async()=>({result:'confirmed',basis:'text',evidence:['fixture']})});
   let clicks=0;
   const element={isConnected:true,value:'',outerHTML:'<button>Save fixture</button>',innerText:'Save fixture',getAttribute:()=>null};
   const handle={evaluate:async fn=>fn(element),getAttribute:async()=>null,click:async()=>{clicks++;},fill:async value=>{element.value=value;},inputValue:async()=>element.value};

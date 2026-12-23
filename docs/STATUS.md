@@ -58,7 +58,7 @@ This version adds access help ([ACCESS-HELP](ACCESS-HELP.md)), visible full-scre
 
 Run on macOS 27.2 with Node 24.22.2. Not tested for this version: live voice, a live model or public website, VoiceOver or other screen readers, the macOS companion, Docker, Windows and Linux.
 
-Known gaps: a computer task is marked done when the planner says so, without an independent check (task C2). Sentinel cannot press or type in the user's own Mac apps (task C1).
+Computer tasks are checked before they are called done: a separate check compares the request with a fresh look at the screen, and a result it cannot prove is reported as not finished or not confirmed (task C2, `npm run smoke:verify`). Known gaps: the check reads text, not pictures, so picture-only screens are reported as not confirmed. Sentinel cannot press or type in the user's own Mac apps (task C1).
 
 ## Outstanding requirements
 

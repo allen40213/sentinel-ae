@@ -22,6 +22,7 @@ function setup(t){
   const searchRequest=async()=>new Response('<rss>'+sources.map(s=>'<item><title>'+s.title+'</title><link>'+s.url+'</link></item>').join('')+'</rss>');
   const computer=new ComputerRuntime(store,()=>({}),{searchWindow,searchRequest,
     planner:async({goal,scene})=>{goals.push({goal,url:scene.url});return {action:'finish',summary:'Read page.'};},
+    verifier:async()=>({result:'confirmed',basis:'text',evidence:['Fixture page']}),
     context:{context:async()=>{throw Error('Should not read the work window');}}
   });
   computer.observe=async()=>({title:'Fixture page',url:page.url(),nodes:[]});

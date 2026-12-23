@@ -14,7 +14,7 @@ export async function executeComputerTool(runtime,chatId,name,args){
   if(!tools[name])throw Error('Unknown tool');
   if(!runtime)throw Error('Computer and search tools are not connected to this server.');
   const input=tools[name].schema.parse(args);
-  if(name==='computer_status')return runtime.status();
+  if(name==='computer_status')return runtime.status(chatId);
   if(name==='search_web')return runtime.startSearch(chatId,input.query,input.goal);
   if(name==='open_search_result')return runtime.openResult(chatId,input.position,undefined,input.goal);
   if(name==='start_computer_task')return runtime.start(chatId,input.goal,input.workspace);
