@@ -275,7 +275,7 @@ export class ComputerRuntime extends EventEmitter{
     if(decision.completed===false)return {result:'not_done',reason:'Sentinel reported that it could not finish.'};
     this.changed(id,{progress:'Checking the result before saying it is done.'});
     // The user's Mac work window goes to the checker only when the task was explicitly about it.
-    const workWindow=task.workspace==='desktop';
+    const workWindow=task.workspace==='desktop'&&/\b(mac|my (work )?(window|screen|app)|this (window|screen|app)|work (window|app))\b/i.test(task.goal);
     const {scene}=await this.inspect(id,native,{workWindow});signal.throwIfAborted();
     const {before,fields,files}=this.evidenceFor(id),facts=files.map(path=>`Saved and read back the file ${path}.`);
     for(const {handle,name,text} of fields){
@@ -289,7 +289,7 @@ export class ComputerRuntime extends EventEmitter{
     if(verification?.result!=='confirmed')return verification||{result:'unclear',reason:'The check gave no answer.'};
     // A result that changed while it was being judged is not confirmed. Nothing is repeated.
     try{
-      const {scene:after}=await this.inspect(id,false,{workWindow:false});signal.throwIfAborted();
+      const {scene:after}=await this.inspect(id,false,{workWindow});signal.throwIfAborted();
       if(resultDigest(after)!==resultDigest(scene))return {result:'unclear',reason:'The screen changed while the result was being checked.'};
     }catch(error){signal.throwIfAborted();return {result:'unclear',reason:'The screen could not be read again after checking.'};}
     return verification;

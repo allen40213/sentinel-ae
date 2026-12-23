@@ -20,7 +20,7 @@ export function sceneText(scene,{workWindow=false}={}){
 // Positions are included so that scrolling counts as a change.
 export const sceneDigest=scene=>createHash('sha256').update(JSON.stringify([scene.url,scene.title,scene.text,(scene.nodes||[]).map(({ref,...node})=>node)])).digest('hex');
 // Without positions or focus, for "did the result change while it was being checked".
-export const resultDigest=scene=>createHash('sha256').update(JSON.stringify([scene.url,scene.title,scene.text,(scene.nodes||[]).map(n=>[n.role,n.name,n.state,n.disabled])])).digest('hex');
+export const resultDigest=scene=>createHash('sha256').update(JSON.stringify([scene.url,scene.title,scene.text,scene.selection,scene.workApplication,(scene.nodes||[]).map(n=>[n.role,n.name,n.state,n.disabled])])).digest('hex');
 
 // What a quote may match: whole lines or sentences, whole control names, and whole facts.
 // A fragment such as "saved" from "Draft not saved" proves nothing, so it does not count.
@@ -31,12 +31,20 @@ export function evidenceUnits(scene,facts=[],{workWindow=false}={}){
   return lines.filter(Boolean).map(sentences);
 }
 export function quoted(quote,units){
-  const needle=clean(quote);
+  const needle=sentences(quote).join(' ');
   if(!needle||!/[\p{L}\p{N}]/u.test(needle))return false;
-  return units.some(line=>line.some((_,start)=>line.slice(start).some((_,length)=>line.slice(start,start+length+1).join(' ')===needle)));
+  // Linear time, so a long page cannot hold up Stop. A match must start and end on sentence edges.
+  for(const line of units){
+    const joined=line.join(' '),starts=new Set(),ends=new Set();
+    let at=0;for(const part of line){starts.add(at);at+=part.length;ends.add(at);at++;}
+    for(let i=joined.indexOf(needle);i>=0;i=joined.indexOf(needle,i+1))if(starts.has(i)&&ends.has(i+needle.length))return true;
+  }
+  return false;
 }
+// Words that report failure. A quote with them is not proof of success unless the goal itself uses them.
+const failure=/\b(not|no|never|failed|failure|error|unable|cannot|can't|couldn't|didn't|wasn't|isn't|invalid|denied|declined|rejected|unsuccessful)\b/i;
 
-export function settle(raw,{units}){
+export function settle(raw,{units,goal=''}){
   const parsed=verdictSchema.safeParse(raw);
   if(!parsed.success)return {result:'unclear',reason:'The check did not return a usable answer.'};
   const {verdict,checks,missing}=parsed.data;
@@ -51,6 +59,8 @@ export function settle(raw,{units}){
   if(pictured)return {result:'unclear',reason:`Only a picture of the screen showed this, and Sentinel cannot double-check a picture: ${pictured.part}`};
   const unsupported=checks.find(check=>!quoted(check.quote,units));
   if(unsupported)return {result:'unclear',reason:`No evidence was found for: ${unsupported.part}`};
+  const negative=checks.find(check=>failure.test(clean(check.quote))&&!failure.test(clean(goal)));
+  if(negative)return {result:'unclear',reason:`The screen says: ${negative.quote.slice(0,200)}`};
   return {result:'confirmed',basis:'text'};
 }
 
@@ -69,5 +79,5 @@ export async function verifyOutcome({goal,answer,before,scene,facts=[],workWindo
   if(!response.ok)throw Error('The checking service is unavailable.');
   const reply=await response.json();
   let raw;try{raw=JSON.parse(reply.message.content);}catch{raw=null;}
-  return settle(raw,{units:evidenceUnits(scene,facts,{workWindow})});
+  return settle(raw,{units:evidenceUnits(scene,facts,{workWindow}),goal});
 }

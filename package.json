@@ -15,7 +15,8 @@
     "setup": "node scripts/setup.mjs",
     "smoke:byok": "node --env-file-if-exists=.env.local scripts/smoke-byok.mjs",
     "credits": "node scripts/credits.mjs",
-    "team": "node scripts/ai-team.mjs"
+    "team": "node scripts/ai-team.mjs",
+    "smoke:verify": "node scripts/smoke-verify.mjs"
   },
   "keywords": [],
   "author": "",

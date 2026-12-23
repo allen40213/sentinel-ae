@@ -20,13 +20,22 @@ test('a quote counts only as a whole line, sentence, control name or fact',()=>{
 
 test('a confident verdict without real evidence is not confirmed',()=>{
   const units=page('Draft not saved');
-  assert.equal(settle(yes('Draft not saved'),{units}).result,'confirmed');
+  assert.equal(settle(yes('Draft not saved'),{units}).result,'unclear');
+  assert.equal(settle(yes('Draft not saved'),{units,goal:'Check the draft is not saved yet'}).result,'confirmed');
+  assert.equal(settle(yes('Draft saved'),{units:page('Draft saved')}).result,'confirmed');
   assert.equal(settle(yes('saved'),{units}).result,'unclear');
   assert.equal(settle(yes('Your draft was saved'),{units}).result,'unclear');
   assert.equal(settle({...yes('Draft not saved'),missing:'It was not saved.'},{units}).result,'unclear');
   assert.equal(settle(yes('A green tick',{source:'screenshot'}),{units}).result,'unclear');
   assert.equal(settle({verdict:'confirmed',checks:[]},{units}).result,'unclear');
   assert.equal(settle(yes('Draft not saved',{met:false}),{units}).result,'not_done');
+});
+
+test('quote matching stays fast on a very long page',()=>{
+  const units=evidenceUnits({text:Array.from({length:3000},(_,i)=>`Line ${i}.`).join(' ')+' Draft saved.',nodes:[]});
+  const started=performance.now();
+  assert.equal(quoted('Draft saved',units),true);assert.equal(quoted('Line 5. Line 6.',units),true);assert.equal(quoted('ine 5',units),false);
+  assert.ok(performance.now()-started<100);
   for(const bad of [null,'done',{},{verdict:'DONE',checks:[]}])assert.equal(settle(bad,{units}).result,'unclear');
 });
 
@@ -91,8 +100,9 @@ test('the work window goes to the checker only for tasks about it',async t=>{
   const seen=[];
   const verifier=async({scene,workWindow})=>{seen.push({workWindow,sent:workWindow?scene.workApplication:undefined});return {result:'confirmed',basis:'text'};};
   await setup(t,{planner:finish,verifier}).run();
-  await setup(t,{planner:finish,verifier,workspace:'desktop'}).run('What is in my mail window?');
-  assert.deepEqual(seen.map(s=>s.workWindow),[false,true]);
+  await setup(t,{planner:finish,verifier,workspace:'desktop'}).run('What is in my work window?');
+  await setup(t,{planner:finish,verifier,workspace:'desktop'}).run('Open the Linux files app');
+  assert.deepEqual(seen.map(s=>s.workWindow),[false,true,false]);
   assert.equal(seen[0].sent,undefined);assert.equal(seen[1].sent.app,'Synthetic Mail');
 });
 
