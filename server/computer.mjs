@@ -341,7 +341,7 @@ export class ComputerRuntime extends EventEmitter{
     }
     signal?.throwIfAborted();
     if(action.action==='observe')return {observed:true};
-    if(['click','key','desktop_click','desktop_key'].includes(action.action))for(const field of this.evidence.get(taskId)?.fields||[])field.pressed=true;
+    if(!navigation&&['click','key','desktop_click','desktop_key'].includes(action.action))for(const field of this.evidence.get(taskId)?.fields||[])field.pressed=true;
     if(action.action==='open'){const url=await publicUrl(action.url);signal?.throwIfAborted();if(/\b(logout|signout|delete|unsubscribe)\b/i.test(url))throw Error('That address may change an account. Open it yourself after reviewing it.');const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});if(response?.status?.()>=400)throw Error('The website returned an error.');return {url:page.url(),title:await page.title()};}
     if(action.action==='click'&&navigation){const url=await publicUrl(target.node.href);signal?.throwIfAborted();const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});if(response?.status?.()>=400)throw Error('The website returned an error.');return {url:page.url(),title:await page.title()};}
     // Once used for input, a tab may contain unsaved work. Leave it to the user.

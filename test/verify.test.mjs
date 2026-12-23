@@ -213,6 +213,10 @@ test('pressing a key after typing is remembered for that field',async t=>{
   f.runtime.evidenceFor('x').fields=[{name:'Name',text:'Sam'}];
   await f.runtime.perform({action:'scroll',direction:'down'},{taskId:'x',approved:true}).catch(()=>{});
   assert.equal(f.runtime.evidenceFor('x').fields[0].pressed,undefined);
+  // Following a plain link opens an address and presses nothing.
+  f.runtime.target=async()=>({node:{tag:'a',href:'http://127.0.0.1/'},handle:{getAttribute:async()=>null}});
+  await assert.rejects(f.runtime.perform({action:'click',ref:'1:1'},{taskId:'x',approved:true}),/public|Private/);
+  assert.equal(f.runtime.evidenceFor('x').fields[0].pressed,undefined);
   await f.runtime.perform({action:'key',key:'Enter'},{taskId:'x',approved:true});
   assert.equal(f.runtime.evidenceFor('x').fields[0].pressed,true);
 });
