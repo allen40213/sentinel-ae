@@ -5,3 +5,10 @@ body,.app-shell,.main-shell,.content,.chat-scroll{background:#0b1018;color:#edf2
 @media(prefers-reduced-motion:reduce){.sentinel-orb *{animation:none!important;transition:none!important}.sentinel-orb.speaking .fog-core{opacity:1}.sentinel-orb .fog-cloud{opacity:.8}}
 
 .companion-card{background:#172235;border:1px solid #40516b}.companion-card h2{color:#edf3fc}.companion-card>p{color:#bbcbe1}.horizon-item>span,.horizon-empty>span{background:#26364e;color:#c8d9f2}.context-section .progress-track{background:#34445d}.context-section .progress-track>span{background:#9eb5dc}.context-panel .eyebrow,.context-panel h3{color:#b7c8e1}.handsfree-control,.handsfree-toggle{color:#d0dff4}.voice-home input[type=checkbox]{appearance:auto;opacity:1;width:20px;height:20px;margin-right:10px;accent-color:#a2b9ec}.computer-panel{padding-top:0}
+
+.computer-panel .web-search{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+.computer-panel .web-search label{flex-basis:100%;font-weight:600}
+.computer-panel .web-search input{flex:1 1 16rem;min-width:0;max-width:100%;padding:.8rem 1rem;border:1px solid #95aabf;border-radius:12px;background:#0b1018;color:#fff;font:inherit}
+.computer-panel .web-results button{text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:44px;color:#99f0dc}
+.computer-panel .web-results summary{cursor:pointer;padding:.75rem 0}
+.computer-panel :is(.web-search,.web-results) :focus-visible{outline:3px solid #ffda70;outline-offset:3px}

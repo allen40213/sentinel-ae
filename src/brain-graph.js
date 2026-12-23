@@ -6,3 +6,4 @@ export function graphSubset(graph,{query='',folder='',tags=false,unresolved=true
   const total=nodes.length,chosen=nodes.find(n=>n.id===selected);nodes=nodes.slice(0,limit);if(chosen&&!nodes.some(n=>n.id===selected))nodes=[...nodes.slice(0,limit-1),chosen];const ids=new Set(nodes.map(n=>n.id));
   return {nodes,edges:graph.edges.filter(e=>ids.has(e.source)&&ids.has(e.target)),total};
 }
+

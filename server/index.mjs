@@ -1,4 +1,6 @@
 import express from 'express';
+import {BarrierService} from './barriers.mjs';
+import {ReportBroker,addBarrierRoutes} from './access-reports.mjs';
 import {SkillCatalog} from './skills.mjs';
 import { createServer as createHttpServer } from 'node:http';
 import { resolve } from 'node:path';
@@ -18,7 +20,7 @@ import { MeetingManager } from './meetings.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const nonempty=z.string().trim().min(1).max(12000);
 const port=Number(process.env.PORT || 4317);
-export function createApp({store,provider=callGemini,computer,context,memory,meetings,skills,envPath=resolve(root,'.env.local')}={}) {
+export function createApp({store,provider=callGemini,computer,context,memory,meetings,skills,reportBroker,envPath=resolve(root,'.env.local')}={}) {
   store ||= openStore(resolve(root,'data/sentinel.sqlite'));
   let apiKey=process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
   const savedSettings=()=>store.get('settings','preferences') || {model:process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',name:'Sentinel'};
@@ -43,7 +45,8 @@ export function createApp({store,provider=callGemini,computer,context,memory,mee
   }});
   meetings ||= new MeetingManager(store,memory,{request});
   skills ||= new SkillCatalog(store);
-  const runner=createRunner(store,config,provider,{computer,memory,skills});
+  const barriers=new BarrierService(computer,context);
+  const runner=createRunner(store,config,provider,{computer,memory,skills,barriers});
   const app=express();
   app.disable('x-powered-by');
   app.use((_req,res,next)=>{res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');next();});
@@ -59,6 +62,7 @@ export function createApp({store,provider=callGemini,computer,context,memory,mee
     next();
   });
   app.use(express.json({limit:'100kb'}));
+  addBarrierRoutes(app,barriers,reportBroker||new ReportBroker());
   app.get('/api/state',(_req,res)=>res.json({
     ...Object.fromEntries(['chats','messages','goals','memories','artifacts','jobs','approvals','activity','reminders'].map(k=>[k,store.list(k)])),
     settings:{...savedSettings(),model:'auto',voice:savedSettings().voice||'calm',routing:'automatic',configured:!!apiKey,provider:'Sentinel',specialistMode:config().specialistMode,modelAccess:access.snapshot(),assets:{speech:existsSync(resolve(root,'public/models/meeting/onnx/encoder_model_quantized.onnx'))&&existsSync(resolve(root,'public/models/wake/onnx/encoder_model_quantized.onnx')),speakers:existsSync(resolve(root,'data/models/speaker-embedding/onnx/model_quantized.onnx'))&&existsSync(resolve(root,'data/models/speaker-segmentation/onnx/model.onnx'))}},
@@ -72,8 +76,30 @@ export function createApp({store,provider=callGemini,computer,context,memory,mee
   app.post('/api/skills/discard',skillAction(req=>skills.discard(z.string().uuid().parse(req.body.reviewId))));
   app.patch('/api/skills/:id',skillAction(req=>skills.setEnabled(req.params.id,req.body.enabled)));
   app.get('/api/computer' ,async(_req,res,next)=>{try{res.json(await computer.status());}catch(error){next(error);}});
+  app.post('/api/computer/reconnect',async(req,res,next)=>{
+    if(req.body?.action!=='connect-desktop')return res.status(400).json({error:'Choose Connect desktop in the Computer view.'});
+    try{await computer.reconnectDesktop();res.json({connected:computer.statusCache.desktop});}
+    catch(error){
+      if(error.status===409)return next(error);
+      res.status(503).json({error:'The Linux desktop could not reconnect. Check that Docker Desktop is running and the Sentinel workspace is installed. Browser tasks can continue if the browser is connected.'});
+    }
+  });
   app.get('/api/computer/scene',(_req,res)=>{const {image,...scene}=computer.lastScene||{};res.json(scene);});
   app.get('/api/computer/screen',async(_req,res,next)=>{try{res.type('png').set('Cache-Control','no-store').send(await computer.screenshot());}catch{res.status(503).json({error:'Sentinel’s computer screen is unavailable.'});}});
+  const searchInput=z.object({chatId:z.string().min(1),query:z.string().trim().min(1).max(4000)}).strict();
+  const resultInput=z.object({chatId:z.string().min(1),searchId:z.string().min(1),position:z.number().int().min(1).max(8)}).strict();
+  for(const [action,schema] of [['search',searchInput],['result',resultInput]]){
+    app.post('/api/computer/'+action,(req,res)=>{
+      const input=schema.safeParse(req.body);
+      if(!input.success)return res.status(400).json({error:'Enter search terms or choose a numbered result.'});
+      const {chatId,query,searchId,position}=input.data;
+      if(!store.get('chats',chatId))return res.status(404).json({error:'Conversation not found.'});
+      try{
+        const task=action==='search'?computer.startSearch(chatId,query):computer.openResult(chatId,position,searchId);
+        res.status(202).json(task);
+      }catch(error){res.status(409).json({error:error.message});}
+    });
+  }
   app.post('/api/computer/tasks',(req,res,next)=>{try{const {goal,chatId}=z.object({goal:nonempty,chatId:z.string()}).parse(req.body);if(!store.get('chats',chatId))return res.status(404).json({error:'Conversation not found.'});res.status(202).json(computer.start(chatId,goal));}catch(error){next(error);}});
   app.post('/api/computer/stop',(req,res)=>{const active=store.list('computerTasks').filter(t=>['queued','running','awaiting_approval'].includes(t.status));for(const task of active)computer.stop(task.id);res.json({stopped:active.length});});
   app.post('/api/context/restore',async(_req,res)=>res.json(await context.restore()));
@@ -193,11 +219,11 @@ export function createApp({store,provider=callGemini,computer,context,memory,mee
   app.use((req,res,next)=>/^\/(data|server|test|work|\.env)(\/|\.|$)/.test(req.path)?res.sendStatus(404):next());
   app.use('/api',(_req,res)=>res.status(404).json({error:'API route not found.'}));
   app.use((err,_req,res,_next)=>res.status(err instanceof z.ZodError?400:err.status||500).json({error:err instanceof z.ZodError?'Please check the form fields.':err.status?err.message:'The request could not be completed.'}));
-  return {app,store,runner,computer,context,memory,meetings,skills,voiceConfig:config,modelAccess:access};
+  return {app,store,runner,computer,context,memory,meetings,skills,barriers,voiceConfig:config,modelAccess:access};
 }
 
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
-  const {app,store,runner,computer,context,memory,meetings,skills,voiceConfig}=createApp({context:new ContextCompanion()});
+  const {app,store,runner,computer,context,memory,meetings,skills,barriers,voiceConfig}=createApp({context:new ContextCompanion()});
   for(const job of store.list('jobs').filter(x=>x.status==='running')) store.patch('jobs',job.id,{status:'failed',error:'The server restarted during this request. Review saved changes before starting again.'});
   if(process.env.NODE_ENV==='production') {
     app.use(express.static(resolve(root,'dist')));
@@ -210,7 +236,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)) {
   const server=createHttpServer(app);
   memory.start();
   meetings.start();
-  const stopVoice=attachVoiceServer(server,{store,getConfig:voiceConfig,computer,context,memory,skills});
+  const stopVoice=attachVoiceServer(server,{store,getConfig:voiceConfig,computer,context,memory,skills,barriers});
   server.listen(port,'127.0.0.1',()=>console.log(`Sentinel AE is ready at http://127.0.0.1:${port}`));
   const interval=setInterval(()=>void runner.tick(),1500);
   void runner.tick();

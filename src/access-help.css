@@ -1,0 +1,38 @@
+.access-help{max-width:850px;margin:0 auto;padding:clamp(16px,3vw,38px);color:#f1f6ff;font-size:1.12rem;line-height:1.58;overflow-wrap:anywhere}
+.access-help h1,.access-help h2,.access-help h3{color:#fff;line-height:1.25;margin:.55em 0}
+.access-help h1{font-size:clamp(1.8rem,4vw,2.7rem)}
+.access-help h2{font-size:1.45rem}
+.access-help p{margin:.75rem 0}
+.access-help .ah-label{color:#89eddb;font-size:1rem;letter-spacing:.065em;font-weight:700;display:flex;gap:10px;align-items:center}
+.access-help .ah-card{border-radius:20px;border:1px solid #526580;background:#141f30;padding:clamp(14px,3vw,28px);margin:1.2rem 0}
+.access-help .ah-actions{display:flex;gap:8px;flex-wrap:wrap}
+.access-help button,.access-help .ah-button{display:inline-flex;align-items:center;gap:8px;border:1px solid #879eb8;color:#fff;background:#1c3044;border-radius:12px;min-height:48px;margin:4px 6px 4px 0;padding:.65rem 1rem;font:inherit;font-weight:600;text-align:left;line-height:1.35;cursor:pointer;max-width:100%}
+.access-help button.ah-primary{color:#051f21;background:#95efdf}
+.access-help button:disabled{opacity:.65;cursor:default}
+.access-help button:hover:not(:disabled),.access-help [aria-pressed=true]{border-color:#93f4df;box-shadow:0 0 0 2px #93f4df}
+.access-help label{display:block;font-weight:600;margin:1rem 0;color:#f4f8ff}
+.access-help :is(input,textarea,select){display:block;width:100%;height:auto;min-width:0;min-height:48px;background:#091421;border:1px solid #89a3c2;border-radius:9px;padding:12px;color:white;font:inherit;font-weight:400;margin-top:.4rem;line-height:1.5}
+.access-help a,.access-help summary{color:#a9f4ea;text-decoration:underline;cursor:pointer;padding:.6rem 0}
+.access-help :focus-visible,.access-help [tabindex="-1"]:focus{outline:3px solid #ffda70;outline-offset:4px}
+.access-help .ah-note,.access-help small{color:#c8d9eb;font-size:1rem}
+.access-help .ah-copy{white-space:pre-wrap}
+.access-help li{margin:1em 0}
+.access-help ol,.access-help ul{padding-left:1.6em}
+.access-help .ah-large{font-size:1.6rem}
+.access-help [role=alert]{color:#ffd7a3}
+@media(max-width:700px){.access-help .ah-actions button{width:100%}.access-help .ah-card{border-radius:14px}.access-help{padding:14px 12px 120px}}
+
+.app-shell>.sidebar{overflow-y:auto}
+.app-shell>.sidebar>*{flex-shrink:0}
+@media(max-width:700px){
+ .app-shell>.sidebar:not(.open){visibility:hidden}
+ .app-shell>.mobile-nav[aria-label]{grid-template-columns:repeat(5,minmax(0,1fr));padding:2px;height:124px;grid-template-rows:repeat(2,1fr);overflow-y:auto}
+ .app-shell>.mobile-nav[aria-label] button{font-size:.75rem;min-width:0;gap:2px;overflow-wrap:anywhere;justify-content:center}
+ .app-shell>.main-shell{height:calc(100dvh - 124px)}
+ .app-shell .call-dock,.app-shell .meeting-dock{bottom:128px}
+ .main-shell .page-content:has(.access-help){padding:10px 4px}
+ .access-help h2{font-size:1.3rem}
+}
+.topbar-actions .check-screen{display:flex;align-items:center;justify-content:center;gap:8px;color:#adf9ea;background:#132d36;border:1px solid #447678;min-height:44px;min-width:44px;border-radius:12px;padding:0 12px;font-size:.95rem}
+@media(max-width:1100px){.check-screen span{display:none}}
+@media(max-width:470px){.main-shell .topbar{padding:0 8px}.main-shell .topbar-actions{gap:5px}.main-shell .topbar-title{gap:4px}.main-shell .call-button span{display:none}.main-shell .call-button{min-height:44px;min-width:44px;justify-content:center}.main-shell .topbar-title{overflow-wrap:anywhere}}

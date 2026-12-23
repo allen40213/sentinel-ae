@@ -10,7 +10,7 @@ For a complete source-preview setup, run `npm ci`, `npm run setup`, then `npm st
 
 Task processing has two explicit choices. **Local models on this computer** keeps the prior Ollama specialist path. **Use my API key for task assistance** sends relevant observations/screenshots, transcript excerpts and preferences to your connected provider for computer planning, meeting notes and source-verified recall. Vault passages require the separate My Sentinel sharing option. No automatic local-to-cloud fallback is added. Speech transcription and fingerprints remain local in either mode.
 
-Without a configured Docker guest, Sentinel uses its own fresh Chromium session. Web search, browser observation and browser actions work there; desktop applications still require the optional Linux guest. This browser session does not provide general host control or an OS sandbox. Set `SENTINEL_BROWSER_MODE=standalone` to choose it explicitly when an old guest configuration exists. `npm run smoke:byok` exercises synthetic recall, meeting-to-Brain export and a real browser observation using your key. It does not use personal vaults or microphone audio.
+If the optional desktop is missing or offline, Sentinel opens a separate local Chromium session. Web search, browser observation and browser actions work there; desktop applications still require the optional Linux guest. This browser session does not provide general host control or an OS sandbox. Set `SENTINEL_BROWSER_MODE=standalone` to choose it explicitly when an old guest configuration exists. `npm run smoke:byok` exercises synthetic recall, meeting-to-Brain export and a real browser observation using your key. It does not use personal vaults or microphone audio.
 
 The older feature descriptions below describe the local task mode where they say a specialist runs locally. The chosen task mode now determines that processing location.
 
@@ -41,11 +41,23 @@ Reading another Mac application's interface requires Accessibility permission fo
 
 ## Dedicated computer and browser
 
+On **Computer**, select **Check connection** to test the current workspace. After a Docker restart Sentinel tries to repair the Chromium bridge inside its running, Sentinel-owned container. If the desktop is unavailable, browser tasks can run in fresh standalone Chromium. Search tries the public result feed before opening any browser tab. These paths preserve the selected inference mode.
+
+To return from standalone browsing to your previously configured desktop, finish or stop active work and choose **Connect desktop**. On macOS this can start Docker Desktop. It starts only the existing Sentinel container and checks its browser connection. The two browsers have separate tabs and sign-ins. Keep a record of important work before changing workspaces. An interrupted action is not replayed, and an approval cannot transfer to another page. A past failed task remains in the history after reconnection.
+
 npm run computer:start provisions the digest-pinned Cua Linux image in container sentinel-ae-computer. It has its own Chromium profile and named home volume, no host-home/profile mounts, and loopback-only endpoints9321 and9323. Stop it with docker stop sentinel-ae-computer; the named workspace volume is retained. Starting again recreates the internal CDP bridge if needed.
 
 The Computer page exposes task progress, source links, browser regions/controls, pending actions and an optional desktop image. Browser observations retain identity, text, geometry, focus and selection. The local specialist receives current observations and bounded task history. Screenshots are not sent to the hosted voice model.
 
-Search first reads Bing’s public RSS result feed, then tries public search pages in the dedicated browser, extracting actual result URLs/snippets. It needs no additional search API key. Search and computer tasks return immediately to the voice/text agent and produce asynchronous completion updates. The existing goal, memory, document and reminder tools remain available.
+### Visible web searches
+
+During a call say “Search the web for W3C Web Accessibility Initiative.” Sentinel opens a separate Chromium window on the computer running the local server, requests full screen and visits a matching public result. Its temporary profile is separate from your personal browser and the Linux desktop. In **Computer**, the **Search and open** form and numbered results offer keyboard access to the same workflow.
+
+Ask “Open result two”, “Read the headings on this page” or “Select the filter.” You can include the next step with the original search. The specialist uses the visible tab and checks the page after acting. Plain links use checked direct navigation. For controls that need approval, listen to the exact action and say “approve action” or “reject action”. Say “stop computer” to stop the task. Closing a tab invalidates its references. A new search may replace the previous idle search tab. Save unfinished work before changing results.
+
+Use public search terms only. Sentinel tries Bing’s public feed, then DuckDuckGo and Bing result pages, then an English Wikipedia reference search if necessary. It filters out weak matches, but relevance is not guaranteed. No additional search API key is needed. Search snippets are separate from observed page content. A graphical desktop and the installed Playwright Chromium browser are required for the visible window. Some systems may allow windowed mode only. If the window or site cannot open, Sentinel reports the limitation and offers available sources. A site may require manual sign-in or verification.
+
+Run `node scripts/smoke-visible-search.mjs` on a graphical desktop to exercise the browser with intercepted fixture pages and an in-memory store. Add `--local-model` to exercise the local specialist. The test acts on synthetic controls only.
 
 ## Action handling
 

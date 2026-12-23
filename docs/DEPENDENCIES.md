@@ -154,6 +154,7 @@ Full installed-package license/notice texts: [third-party notices](../public/thi
 | [accepts](https://github.com/jshttp/accepts) | 2.0.0 | MIT | LICENSE |
 | [adm-zip](https://github.com/cthackers/adm-zip) | 0.6.1 | MIT | LICENSE |
 | [agent-base](https://github.com/TooTallNate/proxy-agents) | 7.1.4 | MIT | LICENSE |
+| [axe-core](https://github.com/dequelabs/axe-core) (direct) | 4.11.1 | MPL-2.0 | LICENSE, LICENSE-3RD-PARTY.txt |
 | [bail](https://github.com/wooorm/bail) | 2.0.2 | MIT | license |
 | [base64-js](https://github.com/beatgammit/base64-js) | 1.5.1 | MIT | LICENSE |
 | [bignumber.js](https://github.com/MikeMcl/bignumber.js) | 9.3.1 | MIT | LICENCE.md |
