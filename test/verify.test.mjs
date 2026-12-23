@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {openStore} from '../server/store.mjs';
 import {ComputerRuntime} from '../server/computer.mjs';
 import {executeComputerTool} from '../server/computer-tools.mjs';
-import {evidenceUnits,quoted,sceneText,settle,verifyOutcome} from '../server/verify.mjs';
+import {evidenceUnits,quoted,resultDigest,sceneText,settle,verifyOutcome} from '../server/verify.mjs';
 
 const yes=(quote,extra={})=>({verdict:'confirmed',checks:[{part:'the change',met:true,source:'text',quote,...extra}]});
 const page=text=>evidenceUnits({title:'Form',url:'https://fixture.example/',text,nodes:[{role:'input',name:'Dark mode',state:'checked'},{role:'button',name:'Save request'}]},['The field "Name" now contains "Sam Lee".']);
@@ -22,6 +22,8 @@ test('a confident verdict without real evidence is not confirmed',()=>{
   const units=page('Draft not saved');
   assert.equal(settle(yes('Draft not saved'),{units}).result,'unclear');
   assert.equal(settle(yes('Draft not saved'),{units,goal:'Check the draft is not saved yet'}).result,'confirmed');
+  assert.equal(settle(yes('Draft not saved'),{units,goal:'Save this draft, do not send it'}).result,'unclear');
+  assert.doesNotMatch(settle(yes('Draft not saved'),{units}).reason,/Draft not saved/);
   assert.equal(settle(yes('Draft saved'),{units:page('Draft saved')}).result,'confirmed');
   assert.equal(settle(yes('saved'),{units}).result,'unclear');
   assert.equal(settle(yes('Your draft was saved'),{units}).result,'unclear');
@@ -96,13 +98,20 @@ test('a result that changes while it is being checked is not confirmed',async t=
   assert.equal(task.status,'unconfirmed');assert.match(task.result,/changed while the result was being checked/);
 });
 
+test('an unchanged work window counts as unchanged, though each reading has a new id',()=>{
+  const reading=n=>({url:'u',text:'t',nodes:[],workApplication:{app:'Synthetic Mail',scope:'window',id:'r'+n,capturedAt:'2026-12-23T00:00:0'+n}});
+  assert.equal(resultDigest(reading(1)),resultDigest(reading(2)));
+  assert.notEqual(resultDigest(reading(1),['Sam']),resultDigest(reading(1),['Bob']));
+});
+
 test('the work window goes to the checker only for tasks about it',async t=>{
   const seen=[];
   const verifier=async({scene,workWindow})=>{seen.push({workWindow,sent:workWindow?scene.workApplication:undefined});return {result:'confirmed',basis:'text'};};
   await setup(t,{planner:finish,verifier}).run();
   await setup(t,{planner:finish,verifier,workspace:'desktop'}).run('What is in my work window?');
   await setup(t,{planner:finish,verifier,workspace:'desktop'}).run('Open the Linux files app');
-  assert.deepEqual(seen.map(s=>s.workWindow),[false,true,false]);
+  await setup(t,{planner:finish,verifier,workspace:'desktop'}).run('Find the folder called Mac backups');
+  assert.deepEqual(seen.map(s=>s.workWindow),[false,true,false,false]);
   assert.equal(seen[0].sent,undefined);assert.equal(seen[1].sent.app,'Synthetic Mail');
 });
 

@@ -275,13 +275,12 @@ export class ComputerRuntime extends EventEmitter{
     if(decision.completed===false)return {result:'not_done',reason:'Sentinel reported that it could not finish.'};
     this.changed(id,{progress:'Checking the result before saying it is done.'});
     // The user's Mac work window goes to the checker only when the task was explicitly about it.
-    const workWindow=task.workspace==='desktop'&&/\b(mac|my (work )?(window|screen|app)|this (window|screen|app)|work (window|app))\b/i.test(task.goal);
+    const workWindow=task.workspace==='desktop'&&/\b(my mac|on (my|the) mac|mac (window|app|screen)|my (work )?(window|screen|app)|this (window|screen|app)|work (window|app))\b/i.test(task.goal);
     const {scene}=await this.inspect(id,native,{workWindow});signal.throwIfAborted();
     const {before,fields,files}=this.evidenceFor(id),facts=files.map(path=>`Saved and read back the file ${path}.`);
-    for(const {handle,name,text} of fields){
-      const value=await handle.inputValue({timeout:1000}).catch(()=>null);
-      facts.push(value===null?`The field ${JSON.stringify(name)} is no longer on the page.`:value===text?`The field ${JSON.stringify(name)} now contains ${JSON.stringify(text)}.`:`The field ${JSON.stringify(name)} no longer contains what was typed.`);
-    }
+    const values=()=>Promise.all(fields.map(({handle})=>handle.inputValue({timeout:1000}).catch(()=>null)));
+    const typed=await values();
+    fields.forEach(({name,text},i)=>facts.push(typed[i]===null?`The field ${JSON.stringify(name)} is no longer on the page.`:typed[i]===text?`The field ${JSON.stringify(name)} now contains ${JSON.stringify(text)}.`:`The field ${JSON.stringify(name)} no longer contains what was typed.`));
     let verification;
     try{verification=await this.verifier({goal:task.goal,answer:decision.summary,before,scene,facts,workWindow,signal});}
     catch{signal.throwIfAborted();return {result:'unclear',reason:'The checking step was unavailable.'};}
@@ -290,7 +289,7 @@ export class ComputerRuntime extends EventEmitter{
     // A result that changed while it was being judged is not confirmed. Nothing is repeated.
     try{
       const {scene:after}=await this.inspect(id,false,{workWindow});signal.throwIfAborted();
-      if(resultDigest(after)!==resultDigest(scene))return {result:'unclear',reason:'The screen changed while the result was being checked.'};
+      if(resultDigest(after,await values())!==resultDigest(scene,typed))return {result:'unclear',reason:'The screen changed while the result was being checked.'};
     }catch(error){signal.throwIfAborted();return {result:'unclear',reason:'The screen could not be read again after checking.'};}
     return verification;
   }
