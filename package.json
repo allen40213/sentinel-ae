@@ -14,7 +14,8 @@
     "docs:screenshots": "node scripts/capture-docs.mjs",
     "setup": "node scripts/setup.mjs",
     "smoke:byok": "node --env-file-if-exists=.env.local scripts/smoke-byok.mjs",
-    "credits": "node scripts/credits.mjs"
+    "credits": "node scripts/credits.mjs",
+    "team": "node scripts/ai-team.mjs"
   },
   "keywords": [],
   "author": "",

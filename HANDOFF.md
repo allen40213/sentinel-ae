@@ -1,8 +1,8 @@
 # Handoff board
 
-**Every AI coding tool reads this file before starting work and updates it before finishing.** This is the shared source of truth for Claude Code, Codex/ChatGPT and Gemini working on Sentinel AE. Allen (product owner) decides what gets merged.
+**Every AI coding tool reads this file before starting work and updates it before finishing.** This is the shared source of truth for Claude Code, Codex/ChatGPT and Antigravity (Gemini) working on Sentinel AE. Allen (product owner) decides what gets merged.
 
-Last updated: December 12, 2026, by Claude.
+Last updated: December 23, 2026, by Claude.
 
 ## How to use this board
 
@@ -19,7 +19,8 @@ Last updated: December 12, 2026, by Claude.
 | Item | What is needed |
 | --- | --- |
 | PR #5: approval and privacy hardening | Run the Mac test prompt in the PR comments, then merge. Live Chromium check already passed 10/10. |
-| Decision D1: PR #1 stack (#1, #3, #4) | PR #1 is a separate Python/Qt implementation (broker, native helpers, accessible navigator) by Devin; #3 and #4 build on it. None of it is in `main`, which is the Node/React app. Decide: merge it alongside, port the useful parts into the Node app, or close it. Until decided, no tool works on that stack. |
+| Decision D1: PR #1 stack (#1, #3, #4) | PR #1 is a separate Python/Qt implementation (broker, native helpers, accessible navigator) by Devin; #3 and #4 build on it. None of it is in `main`, which is the Node/React app. Decide: merge it alongside, port the useful parts into the Node app, or close it. Until decided, no tool works on that stack. **Advice, December 23:** Codex recommends porting parts, not merging: safety tests first, then focus-safe approvals and stop, the verifier, accessible navigation, then the native helpers. Claude agrees. |
+| Decision D3: starting point | Allen's Mac holds newer work (access help, visible search, desktop bridge) that is not in git. It was built from PR #5. Bring it in on its own branch before any tool starts C1. |
 | Decision D2: what to park | Proposed: pause the hardware track, hide the Docker Linux desktop from end users (keep for developers), and stop saving persistent voice fingerprints. Needs Allen's yes or no (task T10). |
 
 ## Task board
@@ -28,6 +29,10 @@ Status values: **Ready**, **In progress** (open PR), **Blocked**, **Review** (PR
 
 | ID | Task | Owner | Status | Notes |
 | --- | --- | --- | --- | --- |
+| C1 | Act in the user's own Mac apps: press, type and select by control name through macOS Accessibility, with existing approvals | Unassigned | Blocked | Main feature, first priority. Waits for D1 and D3. See docs/research/SKYDIVE-FEATURES.md, items 1 and 3. |
+| C2 | Check before "done": look again after every action and judge the result against the request | Unassigned | Blocked | Waits for D3. Item 2. Browser scroll and key presses currently report success unchecked. |
+| C3 | Instant takeover: the user's own input pauses the agent, with settings for tremor and switch use | Unassigned | Backlog | After C1. Item 4. |
+| C4 | Speak through the user's screen reader without moving focus | Unassigned | Backlog | After C1. Items 5 and 6. |
 | T1 | Contextual screen reader, browser first: combine accessibility tree and screenshot, "what matters here" summary, user reading order, ask-anything about the screen, flag unlabeled or skipped elements | Claude | Ready | Core of the product vision. Defines the screen-description contract that T4 uses. |
 | T2 | Cognitive support mode: plain-language setting, step-by-step guidance, "where was I" recap, pacing controlled by the user | Codex | Ready | Preference lives in My Sentinel. Must work by voice and text. |
 | T3 | Voice-guided setup: first-run setup Sentinel talks you through, accessible key entry, path to a signed installer | Unassigned | Backlog | Signing needs Allen's Apple Developer account and Mac. |
@@ -53,5 +58,6 @@ Reviewers check the safety rules in `AGENTS.md` first, then tests, then accessib
 
 Newest first. One line per handoff: date, tool, task, what happened, what is next.
 
+- 2026-12-23, Claude: added `scripts/ai-team.mjs` (ask the other tools, pass tasks on when credits run out) and Skydive research; put computer use (C1 to C4) first. Next: Allen decides D1 and D3.
 - 2026-12-12, Claude: set up this board, shared rule files for Claude, Codex and Gemini, and the PR template. Next: Allen reviews this PR and PR #5; Claude starts T1 when Allen says go.
 - 2026-12-12, Claude: PR #5 opened (approval bypass, work-window privacy, timezone, search tabs). 67 unit tests and 10/10 live Chromium checks pass. ChatGPT reviewed and agreed. Mac companion test outstanding.
