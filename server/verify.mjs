@@ -46,7 +46,15 @@ export function quoted(quote,units){
 // Words that report failure. A quote with them is not proof of success unless the goal itself uses them.
 const failure=/\b(not|no|never|failed|failure|error|unable|cannot|can't|couldn't|didn't|wasn't|isn't|invalid|denied|declined|rejected|unsuccessful)\b/gi;
 
-export function settle(raw,{units,goal=''}){
+// Reasons are saved and spoken, so addresses and long numbers are left out of them.
+const discreet=text=>String(text).replace(/\S+@\S+/g,'[private detail]').replace(/[\p{L}\p{N}-]*\d(?:[ -]?\d){3,}[\p{L}\p{N}-]*/gu,'[private detail]');
+// Failure wording can be the right answer only to a plain question, never to a request to do something.
+const asksOnly=goal=>/^(check|read|tell me|what|which|is|are|does|did|has|confirm)\b/.test(goal)&&!/\b(if|unless|then|and|or)\b/.test(goal);
+export function settle(raw,options){
+  const result=judge(raw,options);
+  return result.reason?{...result,reason:discreet(result.reason)}:result;
+}
+function judge(raw,{units,goal=''}){
   const parsed=verdictSchema.safeParse(raw);
   if(!parsed.success)return {result:'unclear',reason:'The check did not return a usable answer.'};
   const {verdict,checks,missing}=parsed.data;
@@ -61,10 +69,10 @@ export function settle(raw,{units,goal=''}){
   if(pictured)return {result:'unclear',reason:`Only a picture of the screen showed this, and Sentinel cannot double-check a picture: ${pictured.part}`};
   const unsupported=checks.find(check=>!quoted(check.quote,units));
   if(unsupported)return {result:'unclear',reason:`No evidence was found for: ${unsupported.part}`};
-  // "not saved" is accepted only when the goal itself says "not saved", not just any "not".
+  // "not saved" is accepted only when a plain question itself says "not saved".
   const negative=checks.find(check=>[...clean(check.quote).matchAll(failure)].some(match=>{
     const phrase=clean(check.quote).slice(match.index).split(' ').slice(0,2).join(' ');
-    return !clean(goal).includes(phrase);
+    return !asksOnly(clean(goal))||!clean(goal).includes(phrase);
   }));
   // The quote itself is not repeated: it may hold private screen text.
   if(negative)return {result:'unclear',reason:`The screen shows a problem or that this did not happen: ${negative.part.slice(0,200)}`};

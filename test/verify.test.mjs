@@ -23,6 +23,8 @@ test('a confident verdict without real evidence is not confirmed',()=>{
   assert.equal(settle(yes('Draft not saved'),{units}).result,'unclear');
   assert.equal(settle(yes('Draft not saved'),{units,goal:'Check the draft is not saved yet'}).result,'confirmed');
   assert.equal(settle(yes('Draft not saved'),{units,goal:'Save this draft, do not send it'}).result,'unclear');
+  assert.equal(settle(yes('Draft not saved'),{units,goal:'Save if not saved'}).result,'unclear');
+  assert.equal(settle({verdict:'not_done',checks:[],missing:'Payment failed for account AC-12345678, sam@example.com.'},{units}).reason,'Payment failed for account [private detail], [private detail]');
   assert.doesNotMatch(settle(yes('Draft not saved'),{units}).reason,/Draft not saved/);
   assert.equal(settle(yes('Draft saved'),{units:page('Draft saved')}).result,'confirmed');
   assert.equal(settle(yes('saved'),{units}).result,'unclear');
@@ -111,7 +113,8 @@ test('the work window goes to the checker only for tasks about it',async t=>{
   await setup(t,{planner:finish,verifier,workspace:'desktop'}).run('What is in my work window?');
   await setup(t,{planner:finish,verifier,workspace:'desktop'}).run('Open the Linux files app');
   await setup(t,{planner:finish,verifier,workspace:'desktop'}).run('Find the folder called Mac backups');
-  assert.deepEqual(seen.map(s=>s.workWindow),[false,true,false,false]);
+  await setup(t,{planner:finish,verifier,workspace:'desktop'}).run('Open the folder My Mac Backups');
+  assert.deepEqual(seen.map(s=>s.workWindow),[false,true,false,false,false]);
   assert.equal(seen[0].sent,undefined);assert.equal(seen[1].sent.app,'Synthetic Mail');
 });
 
@@ -155,4 +158,22 @@ test('computer status shows only the asking conversation’s tasks',async t=>{
   const runtime={status:chatId=>new ComputerRuntime(store,()=>({})).status.call({store,backgroundBrowser:async()=>{throw Error('offline');},desktopConfigured:()=>false},chatId)};
   const status=await executeComputerTool(runtime,'main','computer_status',{});
   assert.deepEqual(status.tasks.map(task=>task.goal),['My task']);
+});
+
+test('stopping during the last field check stays cancelled',async t=>{
+  let f,reads=0;
+  f=setup(t,{planner:async()=>{
+    const id=f.store.list('computerTasks').at(-1).id;
+    f.runtime.evidenceFor(id).fields=[{name:'Name',text:'Sam',handle:{inputValue:async()=>{if(++reads===2)f.runtime.stop(id);return 'Sam';}}}];
+    return finish();
+  },verifier:async()=>({result:'confirmed',basis:'text'})});
+  const task=await f.run();
+  assert.equal(reads,2);assert.equal(task.status,'cancelled');assert.equal(f.store.list('messages').length,0);
+});
+
+test('two fields with the same name are both remembered',async t=>{
+  const f=setup(t,{planner:finish,verifier:async()=>({result:'unclear',reason:'x'})});
+  const field=el=>({node:{name:'Name'},handle:{el,evaluate:async(fn,other)=>fn(el,other.el)}}),one=field({}),two=field({});
+  await f.runtime.rememberField('x',one,'Sam');await f.runtime.rememberField('x',two,'Lee');await f.runtime.rememberField('x',one,'Bob');
+  assert.deepEqual(f.runtime.evidenceFor('x').fields.map(v=>v.text),['Lee','Bob']);
 });

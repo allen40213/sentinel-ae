@@ -240,7 +240,7 @@ export class ComputerRuntime extends EventEmitter{
         evidence.digest=digest;scene.accessPreferences=this.store.list('accessPreferences').filter(p=>!p.archived).map(p=>({category:p.category,scope:p.scope,content:p.content}));signal.throwIfAborted();
         const decision=actionSchema.parse(await this.planner({goal:task.goal,scene,history,signal}));signal.throwIfAborted();
         if(decision.action==='finish'){
-          const verification=await this.check(id,{task,decision,native,signal});
+          const verification=await this.check(id,{task,decision,native,signal});signal.throwIfAborted();
           if(verification.result==='not_done'&&decision.completed!==false&&(evidence.returned=(evidence.returned||0)+1)<=2){
             history.push({action:decision,result:{accepted:false,missing:verification.reason}});this.histories.set(id,history.slice(-8));
             this.changed(id,{progress:'The result was checked and is not finished yet. Continuing.'});continue;
@@ -271,11 +271,17 @@ export class ComputerRuntime extends EventEmitter{
     if(!this.evidence.has(id))this.evidence.set(id,{fields:[],files:[]});
     return this.evidence.get(id);
   }
+  async rememberField(id,{handle,node},text){
+    const evidence=this.evidenceFor(id),kept=[];
+    // Two fields can share a name, so only the very same element replaces its earlier value.
+    for(const field of evidence.fields)if(!await field.handle.evaluate((el,other)=>el===other,handle).catch(()=>false))kept.push(field);
+    evidence.fields=[...kept,{handle,name:node.name,text}].slice(-20);
+  }
   async check(id,{task,decision,native,signal}){
     if(decision.completed===false)return {result:'not_done',reason:'Sentinel reported that it could not finish.'};
     this.changed(id,{progress:'Checking the result before saying it is done.'});
     // The user's Mac work window goes to the checker only when the task was explicitly about it.
-    const workWindow=task.workspace==='desktop'&&/\b(my mac|on (my|the) mac|mac (window|app|screen)|my (work )?(window|screen|app)|this (window|screen|app)|work (window|app))\b/i.test(task.goal);
+    const workWindow=task.workspace==='desktop'&&/\b(my|this|mac|work|current) ((mac|work|current) )?(window|screen|app)\b/i.test(task.goal);
     const {scene}=await this.inspect(id,native,{workWindow});signal.throwIfAborted();
     const {before,fields,files}=this.evidenceFor(id),facts=files.map(path=>`Saved and read back the file ${path}.`);
     const values=()=>Promise.all(fields.map(({handle})=>handle.inputValue({timeout:1000}).catch(()=>null)));
@@ -289,7 +295,8 @@ export class ComputerRuntime extends EventEmitter{
     // A result that changed while it was being judged is not confirmed. Nothing is repeated.
     try{
       const {scene:after}=await this.inspect(id,false,{workWindow});signal.throwIfAborted();
-      if(resultDigest(after,await values())!==resultDigest(scene,typed))return {result:'unclear',reason:'The screen changed while the result was being checked.'};
+      const latest=await values();signal.throwIfAborted();
+      if(resultDigest(after,latest)!==resultDigest(scene,typed))return {result:'unclear',reason:'The screen changed while the result was being checked.'};
     }catch(error){signal.throwIfAborted();return {result:'unclear',reason:'The screen could not be read again after checking.'};}
     return verification;
   }
@@ -334,7 +341,7 @@ export class ComputerRuntime extends EventEmitter{
     // Once used for input, a tab may contain unsaved work. Leave it to the user.
     if(approved&&this.searchWindow.searchPage===page&&['click','fill','key','desktop_click','desktop_type','desktop_key'].includes(action.action))this.searchWindow.searchPage=null;
     if(action.action==='click'){signal?.throwIfAborted();await target.handle.click({timeout:5000});return {action:'click',target:target.node.name,outcome:'Input dispatched; the next observation must verify its effect.'};}
-    if(action.action==='fill'){await target.handle.fill(action.text,{timeout:5000});if(await target.handle.inputValue()!==action.text)throw Error('The field value did not match after typing.');const evidence=this.evidenceFor(taskId);evidence.fields=[...evidence.fields.filter(f=>f.name!==target.node.name),{handle:target.handle,name:target.node.name,text:action.text}].slice(-20);return {verified:true,target:target.node.name};}
+    if(action.action==='fill'){await target.handle.fill(action.text,{timeout:5000});if(await target.handle.inputValue()!==action.text)throw Error('The field value did not match after typing.');await this.rememberField(taskId,target,action.text);return {verified:true,target:target.node.name};}
     if(action.action==='key'){await page.keyboard.press(action.key);return {dispatched:true};}
     if(action.action==='scroll'){await page.mouse.wheel(0,action.direction==='down'?600:-600);return {dispatched:true};}
     if(this.standalone||this.webTarget){
