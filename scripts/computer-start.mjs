@@ -1,3 +1,4 @@
+import {ensureDesktopBridge} from '../server/desktop-bridge.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomBytes } from 'node:crypto';
@@ -20,8 +21,5 @@ if(info){
 }else{
   await exec('docker',['run','-d','--name',config.name,'--label','ai.sentinel.owner=sentinel-ae','--restart','unless-stopped','--shm-size','512m','--memory','4g','--cpus','4','--pids-limit','512','--security-opt','no-new-privileges=true','--env',`CUA_ENV_TOKEN=${config.token}`,'--publish','127.0.0.1:9321:3211','--publish','127.0.0.1:9323:9223','--volume','sentinel-ae-computer-home:/home/cua',config.image],{timeout:180000,maxBuffer:100000});
 }
-try{await fetch(config.browserUrl+'/json/version',{signal:AbortSignal.timeout(1000)});}catch{
-  await exec('docker',['cp',fileURLToPath(new URL('./browser-bridge.py',import.meta.url)),config.name+':/tmp/sentinel-browser-bridge.py']);
-  await exec('docker',['exec','-d','--user','cua','--env','DISPLAY=:1',config.name,'python3','/tmp/sentinel-browser-bridge.py']);
-}
+await ensureDesktopBridge(config);
 console.log('Sentinel’s dedicated Linux computer is running. Control endpoints are local-only.');

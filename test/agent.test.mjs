@@ -68,3 +68,12 @@ test('temporary model overload is reported without blaming or exposing credentia
   t.mock.method(globalThis,'fetch',async()=>({ok:false,status:503}));
   await assert.rejects(callGemini({apiKey:'test-only-key',model:'test',input:'Hello',system:'Test'}),/temporarily busy/);
 });
+
+test('system prompt uses the local or configured timezone, not a hardcoded city',async()=>{
+  const { userTimeZone }=await import('../server/agent.mjs');
+  const saved=process.env.SENTINEL_TIMEZONE;
+  try{
+    process.env.SENTINEL_TIMEZONE='Europe/Madrid';assert.equal(userTimeZone(),'Europe/Madrid');
+    process.env.SENTINEL_TIMEZONE='Not/AZone';assert.equal(userTimeZone(),Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC');
+  }finally{if(saved===undefined)delete process.env.SENTINEL_TIMEZONE;else process.env.SENTINEL_TIMEZONE=saved;}
+});

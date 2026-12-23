@@ -4,6 +4,10 @@ Sentinel AE grows from a blind/low-vision creator's need to work, learn and part
 
 Sentinel's original code and documentation use Apache 2.0. Third-party projects, model weights, optional runtimes and hardware retain their own terms. Credit is not a claim that another project created or endorsed Sentinel. Public reference does not mean its implementation is bundled.
 
+## Access checks
+
+[Deque Systems and the axe-core contributors](https://github.com/dequelabs/axe-core) provide the web accessibility rules engine. Sentinel uses version 4.11.1 under MPL 2.0 for local checks of its own interface and its dedicated Chromium browser. Sentinel adds a task-oriented reading view, workaround suggestions and separately reviewed reporting. See the [license collection](public/third-party-licenses.txt) and [Access help guide](docs/ACCESS-HELP.md).
+
 ## Vercel Labs Skills: discovery adapted for Sentinel
 
 [Vercel Labs Skills](https://github.com/vercel-labs/skills), by Vercel Labs and its contributors, is the open agent skills CLI/library and is licensed under [MIT](https://github.com/vercel-labs/skills/blob/main/LICENSE). Sentinel depends on the pinned `skills` package, version **1.10.1**. Its copyright and license text are preserved in the [third-party license collection](public/third-party-licenses.txt). This is a dependency integration, not a claim of authorship over their project.

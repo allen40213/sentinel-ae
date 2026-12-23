@@ -97,3 +97,111 @@ test('spoken action approval is bound to the action presented in that call',asyn
     assert.deepEqual(decisions,[['exact-action','approved']]);
   }finally{call.stop();}
 });
+test('page-supplied aria-expanded cannot skip approval for a real button',async t=>{
+  const f=fixture(t);f.runtime.refs.set('1:1',{...f.runtime.refs.get('1:1'),node:{role:'button',name:'Submit claim',expanded:'false'}});
+  const p=await pending(f);assert.equal(p.approvalRequired,true);assert.equal(f.clicks(),0);
+});
+test('plain links navigate directly without running page click handlers',async t=>{
+  const f=fixture(t),page=await f.runtime.browser();const visited=[];page.goto=async url=>{visited.push(url);};page.title=async()=>'Fixture';
+  f.runtime.refs.set('1:2',{handle:{evaluate:async fn=>fn({isConnected:true}),getAttribute:async()=>null,click:async()=>{throw Error('click must not run');}},node:{tag:'a',role:'a',name:'Read more',href:'https://93.184.216.34/next'},url:page.url(),captured:Date.now()});
+  const task=f.store.save('computerTasks',{chatId:'main',status:'running',goal:'Follow a link'});
+  const result=await f.runtime.perform({action:'click',ref:'1:2'},{taskId:task.id});
+  assert.deepEqual(visited,['https://93.184.216.34/next']);assert.equal(result.approvalRequired,undefined);assert.equal(f.clicks(),0);
+});
+test('a real link still needs approval after the planner sees the work window',async t=>{
+  const f=fixture(t),page=await f.runtime.browser();
+  f.runtime.refs.set('1:2',{...f.runtime.refs.get('1:1'),node:{tag:'a',role:'link',name:'More',href:'https://93.184.216.34/next'},url:page.url()});
+  const task=f.store.save('computerTasks',{chatId:'main',status:'running',goal:'Follow a link'});
+  f.runtime.hostTasks.add(task.id);
+  const result=await f.runtime.perform({action:'click',ref:'1:2'},{taskId:task.id});
+  assert.equal(result.approvalRequired,true);assert.equal(f.clicks(),0);
+  assert.equal(f.runtime.hostTasks.has(task.id),true);
+  f.runtime.stop(task.id);
+  assert.equal(f.runtime.hostTasks.has(task.id),false);
+});
+test('after the work window is shared, opening an address needs approval',async t=>{
+  const f=fixture(t);const task=f.store.save('computerTasks',{chatId:'main',status:'running',goal:'Look something up'});
+  f.runtime.hostTasks.add(task.id);
+  const result=await f.runtime.perform({action:'open',url:'https://public.example/?q=secret'},{taskId:task.id});
+  assert.equal(result.approvalRequired,true);assert.match(result.description,/review the address/);
+  f.runtime.hostTasks.delete(task.id);
+});
+test('a new search closes only the earlier search tab, never one an active task is using',async t=>{
+  const f=fixture(t);const pages=[];f.runtime.searchRequest=async()=>({ok:false});
+  const makePage=()=>{const p={closed:false,isClosed(){return this.closed;},close:async function(){this.closed=true;},setDefaultTimeout(){},goto:async()=>{},evaluate:async()=>[{title:'First second third result',url:'https://93.184.216.34/',snippet:'Fixture'}]};pages.push(p);return p;};
+  f.runtime.context={newPage:async()=>makePage()};f.runtime.backgroundBrowser=f.runtime.browser=async()=>f.runtime.page;
+  await f.runtime.searchBrowser('first');await f.runtime.searchBrowser('second');
+  assert.equal(pages[0].closed,true,'idle earlier search tab is closed');
+  f.store.save('computerTasks',{chatId:'main',kind:'computer',status:'awaiting_approval',goal:'Pending action'});
+  await f.runtime.searchBrowser('third');
+  assert.equal(pages[1].closed,false,'tab is kept while a task awaits approval');
+});
+
+test("public feed search works without any workspace and keeps the current tab",async t=>{
+  const {runtime}=fixture(t);
+  const original=runtime.page={};
+  let calls=0;
+  runtime.browser=async()=>{calls++;throw Error("Offline");};
+  runtime.searchRequest=async()=>new Response("<rss><item><title>Example public result</title><link>https://93.184.216.34/news</link><description>Example</description></item></rss>");
+  const result=await runtime.searchBrowser("example");
+  assert.equal(result.sources[0].title,"Example public result");assert.equal(calls,0);assert.equal(runtime.page,original);
+});
+
+function fakeSession(standalone){
+  const connection=new EventEmitter();
+  let up=true;
+  connection.isConnected=()=>up;
+  connection.close=async()=>{up=false;connection.emit("disconnected");};
+  return {connection,standalone,page:{isClosed:()=>false},context:{},searchPage:null};
+}
+
+test("an unavailable configured desktop falls back locally, preserves the browser and reconnects explicitly",async t=>{
+  const {runtime}=fixture(t);
+  delete runtime.browser;
+  runtime.desktopConfigured=()=>true;
+  let attempts=0;
+  const browser=fakeSession(true),desktop=fakeSession(false);
+  runtime.standaloneSession=async()=>browser;
+  runtime.desktopSession=async explicit=>{attempts++;if(!explicit)throw Error("Offline");return desktop;};
+  runtime.guest=async()=>({health:async()=>true});
+  const [a,b]=await Promise.all([runtime.status(),runtime.status()]);
+  assert.ok(a.ready&&b.ready);assert.equal(a.desktop,false);assert.equal(a.canReconnect,true);assert.equal(attempts,1);
+  assert.equal(await runtime.browser(),browser.page);
+  const status=await runtime.reconnectDesktop();
+  assert.equal(status.desktop,true);assert.equal(await runtime.browser(),desktop.page);
+  assert.ok(browser.connection.isConnected());
+  await desktop.connection.close();
+  assert.equal(runtime.statusCache.ready,false);
+  assert.equal(await runtime.browser(),browser.page);
+});
+
+test("reconnect cannot take an active or pending task off its workspace",async t=>{
+  const {runtime,store}=fixture(t);
+  runtime.desktopConfigured=()=>true;
+  const task=store.save("computerTasks",{status:"queued",kind:"computer"});
+  for(const status of ["queued","running","awaiting_approval"]){
+    store.patch("computerTasks",task.id,{status});
+    await assert.rejects(runtime.reconnectDesktop(),/Finish or stop/);
+  }
+});
+
+test("an approval cannot move to a different browser after a disconnect",async t=>{
+  const f=fixture(t),p=await pending(f);
+  const replacement={...await f.runtime.browser()};
+  f.runtime.browser=async()=>replacement;
+  await assert.rejects(f.runtime.decide(p.approvalId,"approved"),/changed|expired/);
+  assert.equal(f.clicks(),0);
+  assert.equal(f.store.get("approvals",p.approvalId).status,"expired");
+});
+
+test("failed reconnect keeps a working browser and does not expose the failure details",async t=>{
+  const {runtime}=fixture(t);delete runtime.browser;
+  runtime.desktopConfigured=()=>true;
+  const fallback=fakeSession(true);
+  runtime.standaloneSession=async()=>fallback;
+  runtime.desktopSession=async()=>{throw Error("internal-service-details");};
+  await runtime.status();
+  await assert.rejects(runtime.reconnectDesktop());
+  assert.equal(await runtime.browser(),fallback.page);
+  assert.doesNotMatch(runtime.statusCache.message,/internal-service-details/);
+});
