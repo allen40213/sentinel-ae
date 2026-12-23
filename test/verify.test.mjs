@@ -21,10 +21,13 @@ test('a quote counts only as a whole line, sentence, control name or fact',()=>{
 test('a confident verdict without real evidence is not confirmed',()=>{
   const units=page('Draft not saved');
   assert.equal(settle(yes('Draft not saved'),{units}).result,'unclear');
-  assert.equal(settle(yes('Draft not saved'),{units,goal:'Check the draft is not saved yet'}).result,'confirmed');
+  assert.equal(settle(yes('Draft not saved'),{units,goal:'Is the draft not saved yet?'}).result,'confirmed');
   assert.equal(settle(yes('Draft not saved'),{units,goal:'Save this draft, do not send it'}).result,'unclear');
   assert.equal(settle(yes('Draft not saved'),{units,goal:'Save if not saved'}).result,'unclear');
   assert.equal(settle(yes('Nothing saved yet'),{units:page('Nothing saved yet'),goal:'Save the request'}).result,'unclear');
+  assert.equal(settle(yes('Changes haven’t been saved.'),{units:page('Changes haven’t been saved.'),goal:'Save the draft'}).result,'unclear');
+  assert.equal(settle(yes('Pending transfer.'),{units:page('Pending transfer.'),goal:'Confirm the pending transfer'}).result,'unclear');
+  assert.equal(settle({verdict:'not_done',checks:[],missing:'Order AC-7JXKYPQZ was not saved.'},{units}).reason,'Order [private detail] was not saved.');
   assert.equal(settle({verdict:'not_done',checks:[],missing:'Order AC-7J4K9P2Z was not saved.'},{units}).reason,'Order [private detail] was not saved.');
   assert.equal(settle({verdict:'not_done',checks:[],missing:'Payment failed for account AC-12345678, sam@example.com.'},{units}).reason,'Payment failed for account [private detail], [private detail]');
   assert.doesNotMatch(settle(yes('Draft not saved'),{units}).reason,/Draft not saved/);
@@ -190,4 +193,16 @@ test('a saved file that disappears during the check is not reported as done',asy
     },verifier:async input=>{facts=input.facts;return {result:'confirmed',basis:'text'};}});
     assert.equal((await f.run()).status,status);assert.match(facts.join(),/Saved and read back/);
   }
+});
+
+test('measured files and fields outrank a confident verdict',async t=>{
+  const outcome=async evidence=>{
+    let f;
+    f=setup(t,{planner:async()=>{Object.assign(f.runtime.evidenceFor(f.store.list('computerTasks').at(-1).id),evidence);return finish();},verifier:async()=>({result:'confirmed',basis:'text'})});
+    return (await f.run()).status;
+  };
+  const field=value=>({fields:[{name:'Name',text:'Sam',handle:{inputValue:async()=>value}}]});
+  assert.equal(await outcome({files:[{path:'/synthetic/a.txt',text:'hello',read:async()=>{throw Error('missing');}}]}),'unconfirmed');
+  assert.equal(await outcome(field('Bob')),'unconfirmed');
+  assert.equal(await outcome(field('Sam')),'done');assert.equal(await outcome(field('')),'done');
 });

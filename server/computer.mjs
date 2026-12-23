@@ -294,6 +294,9 @@ export class ComputerRuntime extends EventEmitter{
     catch{signal.throwIfAborted();return {result:'unclear',reason:'The checking step was unavailable.'};}
     signal.throwIfAborted();
     if(verification?.result!=='confirmed')return verification||{result:'unclear',reason:'The check gave no answer.'};
+    // What code can measure outranks the verdict. An emptied or departed field is normal after sending a form.
+    if(files.some((_,i)=>!typed[fields.length+i]))return {result:'not_done',reason:'A saved file is missing or its contents changed.'};
+    if(fields.some(({text},i)=>typed[i]&&typed[i]!==text))return {result:'unclear',reason:'A field does not contain what was typed.'};
     // A result that changed while it was being judged is not confirmed. Nothing is repeated.
     try{
       const {scene:after}=await this.inspect(id,false,{workWindow});signal.throwIfAborted();
