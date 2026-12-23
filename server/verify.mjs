@@ -44,10 +44,11 @@ export function quoted(quote,units){
   return false;
 }
 // Words that report failure. A quote with them is not proof of success unless the goal itself uses them.
-const failure=/\b(not|no|never|failed|failure|error|unable|cannot|can't|couldn't|didn't|wasn't|isn't|invalid|denied|declined|rejected|unsuccessful)\b/gi;
+const failure=/\b(not|no|nothing|none|never|without|unsaved|unsent|pending|incomplete|failed|failure|error|unable|cannot|can't|couldn't|didn't|wasn't|isn't|invalid|denied|declined|rejected|unsuccessful)\b/gi;
 
 // Reasons are saved and spoken, so addresses and long numbers are left out of them.
-const discreet=text=>String(text).replace(/\S+@\S+/g,'[private detail]').replace(/[\p{L}\p{N}-]*\d(?:[ -]?\d){3,}[\p{L}\p{N}-]*/gu,'[private detail]');
+const discreet=text=>String(text).replace(/\S+@\S+/g,'[private detail]').replace(/[\p{L}\p{N}-]*\d(?:[ -]?\d){3,}[\p{L}\p{N}-]*/gu,'[private detail]')
+  .replace(/[\p{L}\p{N}][\p{L}\p{N}_-]{4,}/gu,word=>(word.match(/\d/g)||[]).length>=2?'[private detail]':word);
 // Failure wording can be the right answer only to a plain question, never to a request to do something.
 const asksOnly=goal=>/^(check|read|tell me|what|which|is|are|does|did|has|confirm)\b/.test(goal)&&!/\b(if|unless|then|and|or)\b/.test(goal);
 export function settle(raw,options){

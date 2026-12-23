@@ -24,6 +24,8 @@ test('a confident verdict without real evidence is not confirmed',()=>{
   assert.equal(settle(yes('Draft not saved'),{units,goal:'Check the draft is not saved yet'}).result,'confirmed');
   assert.equal(settle(yes('Draft not saved'),{units,goal:'Save this draft, do not send it'}).result,'unclear');
   assert.equal(settle(yes('Draft not saved'),{units,goal:'Save if not saved'}).result,'unclear');
+  assert.equal(settle(yes('Nothing saved yet'),{units:page('Nothing saved yet'),goal:'Save the request'}).result,'unclear');
+  assert.equal(settle({verdict:'not_done',checks:[],missing:'Order AC-7J4K9P2Z was not saved.'},{units}).reason,'Order [private detail] was not saved.');
   assert.equal(settle({verdict:'not_done',checks:[],missing:'Payment failed for account AC-12345678, sam@example.com.'},{units}).reason,'Payment failed for account [private detail], [private detail]');
   assert.doesNotMatch(settle(yes('Draft not saved'),{units}).reason,/Draft not saved/);
   assert.equal(settle(yes('Draft saved'),{units:page('Draft saved')}).result,'confirmed');
@@ -176,4 +178,16 @@ test('two fields with the same name are both remembered',async t=>{
   const field=el=>({node:{name:'Name'},handle:{el,evaluate:async(fn,other)=>fn(el,other.el)}}),one=field({}),two=field({});
   await f.runtime.rememberField('x',one,'Sam');await f.runtime.rememberField('x',two,'Lee');await f.runtime.rememberField('x',one,'Bob');
   assert.deepEqual(f.runtime.evidenceFor('x').fields.map(v=>v.text),['Lee','Bob']);
+});
+
+test('a saved file that disappears during the check is not reported as done',async t=>{
+  for(const [goneAt,status] of [[2,'unconfirmed'],[9,'done']]){
+    let f,reads=0,facts;
+    f=setup(t,{planner:async()=>{
+      const id=f.store.list('computerTasks').at(-1).id;
+      f.runtime.evidenceFor(id).files=[{path:'/synthetic/note.txt',text:'hello',read:async()=>{if(++reads>=goneAt)throw Error('missing');return 'hello';}}];
+      return finish();
+    },verifier:async input=>{facts=input.facts;return {result:'confirmed',basis:'text'};}});
+    assert.equal((await f.run()).status,status);assert.match(facts.join(),/Saved and read back/);
+  }
 });

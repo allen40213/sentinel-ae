@@ -283,9 +283,11 @@ export class ComputerRuntime extends EventEmitter{
     // The user's Mac work window goes to the checker only when the task was explicitly about it.
     const workWindow=task.workspace==='desktop'&&/\b(my|this|mac|work|current) ((mac|work|current) )?(window|screen|app)\b/i.test(task.goal);
     const {scene}=await this.inspect(id,native,{workWindow});signal.throwIfAborted();
-    const {before,fields,files}=this.evidenceFor(id),facts=files.map(path=>`Saved and read back the file ${path}.`);
-    const values=()=>Promise.all(fields.map(({handle})=>handle.inputValue({timeout:1000}).catch(()=>null)));
-    const typed=await values();
+    const {before,fields,files}=this.evidenceFor(id),facts=[];
+    // Fields and saved files are read again here, and once more after the verdict.
+    const values=()=>Promise.all([...fields.map(({handle})=>handle.inputValue({timeout:1000}).catch(()=>null)),...files.map(async({read,text})=>await read().catch(()=>null)===text)]);
+    const typed=await values();signal.throwIfAborted();
+    files.forEach(({path},i)=>facts.push(typed[fields.length+i]?`Saved and read back the file ${path}.`:`The file ${path} is missing or its contents changed.`));
     fields.forEach(({name,text},i)=>facts.push(typed[i]===null?`The field ${JSON.stringify(name)} is no longer on the page.`:typed[i]===text?`The field ${JSON.stringify(name)} now contains ${JSON.stringify(text)}.`:`The field ${JSON.stringify(name)} no longer contains what was typed.`));
     let verification;
     try{verification=await this.verifier({goal:task.goal,answer:decision.summary,before,scene,facts,workWindow,signal});}
@@ -350,7 +352,7 @@ export class ComputerRuntime extends EventEmitter{
       if(action.action==='desktop_key'){await page.keyboard.press({enter:'Enter',tab:'Tab',escape:'Escape',up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',space:'Space'}[action.key]);return {dispatched:true};}
       if(action.action==='write_file'){
         const folder=fileURLToPath(new URL('../data/browser-files/',import.meta.url));await mkdir(folder,{recursive:true,mode:0o700});
-        const path=resolve(folder,action.filename);await writeFile(path,action.text,{flag:'wx',mode:0o600});if(await readFile(path,'utf8')!==action.text)throw Error('Saved file verification failed.');this.evidenceFor(taskId).files.push(path);return {path,verified:true};
+        const path=resolve(folder,action.filename);await writeFile(path,action.text,{flag:'wx',mode:0o600});if(await readFile(path,'utf8')!==action.text)throw Error('Saved file verification failed.');this.evidenceFor(taskId).files.push({path,text:action.text,read:()=>readFile(path,'utf8')});return {path,verified:true};
       }
       throw Error('Desktop applications require the optional Linux workspace; the dedicated browser is available.');
     }
@@ -363,7 +365,7 @@ export class ComputerRuntime extends EventEmitter{
       const path='/home/cua/Sentinel/'+action.filename;
       try{await guest.stat(path,undefined,undefined,false);throw Error('That file already exists. Choose a new filename.');}catch(e){if(e.message==='That file already exists. Choose a new filename.')throw e;}
       signal?.throwIfAborted();const bytes=new TextEncoder().encode(action.text);await guest.upload(path,bytes.buffer,UploadOptions.create({createParents:true,overwrite:false,user:'cua'}));
-      const actual=Buffer.from(await guest.download(path,'cua')).toString('utf8');if(actual!==action.text)throw Error('Saved file verification failed.');this.evidenceFor(taskId).files.push(path);return {path,verified:true,bytes:bytes.length};
+      const actual=Buffer.from(await guest.download(path,'cua')).toString('utf8');if(actual!==action.text)throw Error('Saved file verification failed.');this.evidenceFor(taskId).files.push({path,text:action.text,read:async()=>Buffer.from(await guest.download(path,'cua')).toString('utf8')});return {path,verified:true,bytes:bytes.length};
     }
     throw Error('Unsupported computer action.');
   }
