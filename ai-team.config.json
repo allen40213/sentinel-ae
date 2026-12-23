@@ -1,0 +1,10 @@
+{
+  "order": ["claude", "codex", "antigravity"],
+  "models": {
+    "claude": { "model": "opus", "effort": "high" },
+    "codex": { "model": "gpt-6.3-astra", "effort": "high" },
+    "antigravity": { "model": "gemini-4-neon-xhigh" }
+  },
+  "askTimeoutMinutes": 10,
+  "runTimeoutMinutes": 60
+}
