@@ -25,7 +25,7 @@ const planner=async({goal,scene})=>{
   if(scene.text.includes('Filtered items')||scene.text.includes('Next steps'))return {action:'finish',summary:scene.text};
   return {action:'click',ref:scene.nodes.find(n=>n.name===goal).ref};
 };
-const computer=new ComputerRuntime(store,()=>({}),{searchWindow,searchRequest,planner:useLocal?undefined:planner,context:{context:()=>{throw Error('Unexpected host context');}}});
+const computer=new ComputerRuntime(store,()=>({}),{searchWindow,searchRequest,planner:useLocal?undefined:planner,verifier:useLocal?undefined:async({answer,scene})=>({result:scene.text.includes(answer)?'confirmed':'not_done',basis:'text',reason:'missing'}),context:{context:()=>{throw Error('Unexpected host context');}}});
 const run=async(name,args)=>{
   const t=await executeAgentTool(store,'main',name,args,{computer});
   await computer.queue;
