@@ -294,9 +294,9 @@ export class ComputerRuntime extends EventEmitter{
     catch{signal.throwIfAborted();return {result:'unclear',reason:'The checking step was unavailable.'};}
     signal.throwIfAborted();
     if(verification?.result!=='confirmed')return verification||{result:'unclear',reason:'The check gave no answer.'};
-    // What code can measure outranks the verdict. An emptied or departed field is normal after sending a form.
+    // What code can measure outranks the verdict. A field may be empty only if something was pressed after typing, as when a form is sent.
     if(files.some((_,i)=>!typed[fields.length+i]))return {result:'not_done',reason:'A saved file is missing or its contents changed.'};
-    if(fields.some(({text},i)=>typed[i]&&typed[i]!==text))return {result:'unclear',reason:'A field does not contain what was typed.'};
+    if(fields.some(({text,pressed},i)=>typed[i]!==null&&typed[i]!==text&&!(typed[i]===''&&pressed)))return {result:'unclear',reason:'A field does not contain what was typed.'};
     // A result that changed while it was being judged is not confirmed. Nothing is repeated.
     try{
       const {scene:after}=await this.inspect(id,false,{workWindow});signal.throwIfAborted();
@@ -341,6 +341,7 @@ export class ComputerRuntime extends EventEmitter{
     }
     signal?.throwIfAborted();
     if(action.action==='observe')return {observed:true};
+    if(['click','key','desktop_click','desktop_key'].includes(action.action))for(const field of this.evidence.get(taskId)?.fields||[])field.pressed=true;
     if(action.action==='open'){const url=await publicUrl(action.url);signal?.throwIfAborted();if(/\b(logout|signout|delete|unsubscribe)\b/i.test(url))throw Error('That address may change an account. Open it yourself after reviewing it.');const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});if(response?.status?.()>=400)throw Error('The website returned an error.');return {url:page.url(),title:await page.title()};}
     if(action.action==='click'&&navigation){const url=await publicUrl(target.node.href);signal?.throwIfAborted();const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});if(response?.status?.()>=400)throw Error('The website returned an error.');return {url:page.url(),title:await page.title()};}
     // Once used for input, a tab may contain unsaved work. Leave it to the user.

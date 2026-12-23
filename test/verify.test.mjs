@@ -201,8 +201,18 @@ test('measured files and fields outrank a confident verdict',async t=>{
     f=setup(t,{planner:async()=>{Object.assign(f.runtime.evidenceFor(f.store.list('computerTasks').at(-1).id),evidence);return finish();},verifier:async()=>({result:'confirmed',basis:'text'})});
     return (await f.run()).status;
   };
-  const field=value=>({fields:[{name:'Name',text:'Sam',handle:{inputValue:async()=>value}}]});
+  const field=(value,pressed)=>({fields:[{name:'Name',text:'Sam',pressed,handle:{inputValue:async()=>value}}]});
   assert.equal(await outcome({files:[{path:'/synthetic/a.txt',text:'hello',read:async()=>{throw Error('missing');}}]}),'unconfirmed');
   assert.equal(await outcome(field('Bob')),'unconfirmed');
-  assert.equal(await outcome(field('Sam')),'done');assert.equal(await outcome(field('')),'done');
+  assert.equal(await outcome(field('Sam')),'done');assert.equal(await outcome(field('')),'unconfirmed');assert.equal(await outcome(field('',true)),'done');
+});
+
+test('pressing a key after typing is remembered for that field',async t=>{
+  const f=setup(t,{planner:finish,verifier:async()=>({result:'unclear',reason:'x'})});
+  f.runtime.browser=async()=>({url:()=>'u',keyboard:{press:async()=>{}}});
+  f.runtime.evidenceFor('x').fields=[{name:'Name',text:'Sam'}];
+  await f.runtime.perform({action:'scroll',direction:'down'},{taskId:'x',approved:true}).catch(()=>{});
+  assert.equal(f.runtime.evidenceFor('x').fields[0].pressed,undefined);
+  await f.runtime.perform({action:'key',key:'Enter'},{taskId:'x',approved:true});
+  assert.equal(f.runtime.evidenceFor('x').fields[0].pressed,true);
 });
