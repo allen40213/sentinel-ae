@@ -8,7 +8,7 @@ import { isIP } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import {ensureDesktopBridge,managedDesktop} from './desktop-bridge.mjs';
 import {SearchWindow,searchCard} from './search-window.mjs';
-import {sceneDigest,sceneText,verifyOutcome} from './verify.mjs';
+import {resultDigest,sceneDigest,sceneText,verifyOutcome} from './verify.mjs';
 import { chromium } from 'playwright';
 import { embedded,SpacesdCommand,UploadOptions } from '@trycua/cua';
 import { z } from 'zod';
@@ -159,7 +159,7 @@ export class ComputerRuntime extends EventEmitter{
       'Dedicated browser connected. Desktop apps require the optional Linux workspace.';
     return {ready:true,message,browser:'Chromium',desktop,canReconnect,local:true};
   }
-  async status(){
+  async status(chatId){
     try{
       await this.backgroundBrowser();
       let desktop=false;
@@ -170,7 +170,7 @@ export class ComputerRuntime extends EventEmitter{
     }catch{
       this.statusCache={ready:false,desktop:false,canReconnect:this.desktopConfigured(),message:'Browser unavailable. Check the connection or install Chromium with npm run setup. Web search will still try the public feed.'};
     }
-    return {...this.statusCache,tasks:this.store.list('computerTasks').slice(-15).reverse().map(publicTask)};
+    return {...this.statusCache,tasks:this.store.list('computerTasks').filter(t=>chatId===undefined||t.chatId===chatId).slice(-15).reverse().map(publicTask)};
   }
   async reconnectDesktop(){
     const busy=()=>this.store.list('computerTasks').some(t=>['queued','running','awaiting_approval'].includes(t.status));
@@ -217,7 +217,7 @@ export class ComputerRuntime extends EventEmitter{
     if(this.store.list('computerTasks').some(t=>['queued','running','awaiting_approval'].includes(t.status)))throw Error('A computer task is already active. Stop it or finish its approval before starting another.');
     const useWeb=workspace!=='desktop'&&this.webTarget?.chatId===chatId;
     if(workspace==='search'&&!useWeb)throw Error('There is no open search page for this conversation. Open a numbered result first.');
-    const task=this.store.save('computerTasks',{chatId,kind:'computer',goal,status:'queued',steps:0,progress:'Preparing to inspect Sentinel’s computer.'});
+    const task=this.store.save('computerTasks',{chatId,kind:'computer',goal,workspace,status:'queued',steps:0,progress:'Preparing to inspect Sentinel’s computer.'});
     const controller=new AbortController();this.controllers.set(task.id,controller);this.histories.set(task.id,[]);
     if(useWeb)this.webTasks.set(task.id,this.webTarget.page);
     else this.selectWeb(null);
@@ -257,12 +257,12 @@ export class ComputerRuntime extends EventEmitter{
     }catch(error){this.changed(id,{status:signal.aborted?'cancelled':'failed',error:signal.aborted?'Computer task stopped.':safeError(error)});}
     finally{clearTimeout(timeout);if(!['awaiting_approval'].includes(this.store.get('computerTasks',id)?.status)){this.controllers.delete(id);this.histories.delete(id);this.hostTasks.delete(id);this.webTasks.delete(id);this.evidence.delete(id);}}
   }
-  async inspect(id,image){
+  async inspect(id,image,{workWindow=true}={}){
     const pinned=this.webTasks.get(id);
     if(pinned&&(pinned!==this.currentPage()||pinned.isClosed()))throw Error('The search tab changed or closed. Open a result again.');
     const scene=await this.observe({image}),expectedPage=this.currentPage();
     if(pinned&&expectedPage!==pinned)throw Error('The search tab changed. Inspect it again.');
-    if(this.hostContext&&!pinned)scene.workApplication=await this.hostContext.context();
+    if(this.hostContext&&!pinned&&workWindow)scene.workApplication=await this.hostContext.context();
     // Once the planner has seen the user's work window, any navigation could carry that content to a website.
     if(scene.workApplication&&scene.workApplication.available!==false)this.hostTasks.add(id);
     return {scene,expectedPage};
@@ -274,20 +274,34 @@ export class ComputerRuntime extends EventEmitter{
   async check(id,{task,decision,native,signal}){
     if(decision.completed===false)return {result:'not_done',reason:'Sentinel reported that it could not finish.'};
     this.changed(id,{progress:'Checking the result before saying it is done.'});
-    const {scene}=await this.inspect(id,native);signal.throwIfAborted();
+    // The user's Mac work window goes to the checker only when the task was explicitly about it.
+    const workWindow=task.workspace==='desktop';
+    const {scene}=await this.inspect(id,native,{workWindow});signal.throwIfAborted();
     const {before,fields,files}=this.evidenceFor(id),facts=files.map(path=>`Saved and read back the file ${path}.`);
     for(const {handle,name,text} of fields){
       const value=await handle.inputValue({timeout:1000}).catch(()=>null);
       facts.push(value===null?`The field ${JSON.stringify(name)} is no longer on the page.`:value===text?`The field ${JSON.stringify(name)} now contains ${JSON.stringify(text)}.`:`The field ${JSON.stringify(name)} no longer contains what was typed.`);
     }
-    try{const verification=await this.verifier({goal:task.goal,answer:decision.summary,before,scene,facts,signal});signal.throwIfAborted();return verification;}
+    let verification;
+    try{verification=await this.verifier({goal:task.goal,answer:decision.summary,before,scene,facts,workWindow,signal});}
     catch{signal.throwIfAborted();return {result:'unclear',reason:'The checking step was unavailable.'};}
+    signal.throwIfAborted();
+    if(verification?.result!=='confirmed')return verification||{result:'unclear',reason:'The check gave no answer.'};
+    // A result that changed while it was being judged is not confirmed. Nothing is repeated.
+    try{
+      const {scene:after}=await this.inspect(id,false,{workWindow:false});signal.throwIfAborted();
+      if(resultDigest(after)!==resultDigest(scene))return {result:'unclear',reason:'The screen changed while the result was being checked.'};
+    }catch(error){signal.throwIfAborted();return {result:'unclear',reason:'The screen could not be read again after checking.'};}
+    return verification;
   }
   conclude(id,task,summary,verification){
-    const confirmed=verification.result==='confirmed',record={...verification,checkedAt:new Date().toISOString()};
+    const confirmed=verification.result==='confirmed';
+    // Only the outcome and a short reason are kept. Quotes from the screen stay out of task records.
+    const record={result:verification.result,basis:verification.basis,reason:verification.reason?.slice(0,300),checkedAt:new Date().toISOString()};
     const lead=confirmed?'':verification.result==='not_done'?`This is not finished. ${verification.reason}`:`I could not confirm that this worked. ${verification.reason}`;
-    const result=confirmed?summary:`${lead}\n\nWhat was reported, not confirmed: ${summary}`;
-    this.changed(id,{status:confirmed?'done':'unconfirmed',verification:record,result,progress:confirmed?(verification.basis==='screenshot'?'Finished. Checked against a picture of the screen.':'Finished. Checked against the current screen.'):lead});
+    // An unproven success claim is not repeated, so nobody hears "it's saved" after "it's not finished".
+    const result=confirmed?summary:`${lead} You can ask me to look at the screen again.`;
+    this.changed(id,{status:confirmed?'done':'unconfirmed',verification:record,result,progress:confirmed?'Finished. Checked against the current screen.':lead});
     this.store.save('messages',{chatId:task.chatId,role:'assistant',content:result,source:'computer',computerTaskId:id});
   }
   async target(ref){
@@ -325,7 +339,7 @@ export class ComputerRuntime extends EventEmitter{
     if(action.action==='key'){await page.keyboard.press(action.key);return {dispatched:true};}
     if(action.action==='scroll'){await page.mouse.wheel(0,action.direction==='down'?600:-600);return {dispatched:true};}
     if(this.standalone||this.webTarget){
-      if(action.action==='desktop_click'){const size=page.viewportSize()||await page.evaluate(()=>({width:innerWidth,height:innerHeight}));if(action.x>=size.width||action.y>=size.height)throw Error('Pointer target is outside the browser viewport.');await page.mouse.click(action.x,action.y);return {dispatched:true};}
+      if(action.action==='desktop_click'){const size=page.viewportSize()||await page.evaluate(()=>({width:innerWidth,height:innerHeight}));if(action.x>=size.width||action.y>=size.height)throw Error('Pointer target is outside the browser viewport.');signal?.throwIfAborted();await page.mouse.click(action.x,action.y);return {dispatched:true};}
       if(action.action==='desktop_type'){await page.keyboard.insertText(action.text);return {dispatched:true};}
       if(action.action==='desktop_key'){await page.keyboard.press({enter:'Enter',tab:'Tab',escape:'Escape',up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',space:'Space'}[action.key]);return {dispatched:true};}
       if(action.action==='write_file'){
@@ -336,9 +350,9 @@ export class ComputerRuntime extends EventEmitter{
     }
     const guest=await this.guest();signal?.throwIfAborted();
     if(action.action==='open_app'){const program={files:'thunar',terminal:'xfce4-terminal'}[action.app];await guest.spawn(SpacesdCommand.create({program,args:[],env:new Map([['DISPLAY',':1'],['HOME','/home/cua']]),user:'cua',tag:'sentinel-'+randomUUID()}));return {opened:action.app};}
-    if(action.action==='desktop_click'){const screen=await guest.screenshot();if(action.x>=screen.width||action.y>=screen.height)throw Error('The pointer target is outside the observed display.');await guest.click(action.x,action.y);return {dispatched:true};}
-    if(action.action==='desktop_type'){await guest.typeText(action.text);return {dispatched:true};}
-    if(action.action==='desktop_key'){await guest.press(action.key);return {dispatched:true};}
+    if(action.action==='desktop_click'){const screen=await guest.screenshot();if(action.x>=screen.width||action.y>=screen.height)throw Error('The pointer target is outside the observed display.');signal?.throwIfAborted();await guest.click(action.x,action.y);return {dispatched:true};}
+    if(action.action==='desktop_type'){signal?.throwIfAborted();await guest.typeText(action.text);return {dispatched:true};}
+    if(action.action==='desktop_key'){signal?.throwIfAborted();await guest.press(action.key);return {dispatched:true};}
     if(action.action==='write_file'){
       const path='/home/cua/Sentinel/'+action.filename;
       try{await guest.stat(path,undefined,undefined,false);throw Error('That file already exists. Choose a new filename.');}catch(e){if(e.message==='That file already exists. Choose a new filename.')throw e;}
@@ -368,10 +382,11 @@ export class ComputerRuntime extends EventEmitter{
       this.pending.delete(id);this.store.patch('approvals',id,{status:'approved'});
       try{
         const result=await this.perform(pending.action,{taskId:pending.taskId,signal:controller.signal,approved:true,expectedPage:pending.page});
+        controller.signal.throwIfAborted();
         const history=this.histories.get(pending.taskId)||[];history.push({action:pending.action,result});this.histories.set(pending.taskId,history);
         this.changed(pending.taskId,{status:'queued',approvalId:null,native:pending.action.action.startsWith('desktop_')||pending.action.action==='open_app',steps:(task.steps||0)+1});
         void this.exclusive(()=>this.run(pending.taskId));return {ok:true};
-      }catch(error){this.changed(pending.taskId,{status:'paused',error:'The approved action has an uncertain outcome. Inspect before retrying.'});throw error;}
+      }catch(error){if(controller.signal.aborted)throw error;this.changed(pending.taskId,{status:'paused',error:'The approved action has an uncertain outcome. Inspect before retrying.'});throw error;}
     });
   }
   stop(id){

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {openStore} from '../server/store.mjs';
 import {ComputerRuntime} from '../server/computer.mjs';
-import {sceneText,settle} from '../server/verify.mjs';
+import {evidenceUnits,sceneText,settle} from '../server/verify.mjs';
 
 const local=process.argv.includes('--local-model');
 const form=works=>`<title>Practice form</title><h1>Visit request</h1><label>Name <input id="n"></label><label>Secret <input type="password" value="private-value"></label><button onclick="${works?"document.querySelector('p').textContent='Request saved for '+document.querySelector('#n').value":''}">Save request</button><p role="status">Nothing saved yet</p>`;
@@ -18,7 +18,7 @@ async function attempt(html,answer='The request for Sam Lee was saved.'){
     if(find('Save')&&!done('click'))return {action:'click',ref:find('Save')};
     return {action:'finish',summary:answer};
   };
-  const verifier=local?undefined:async({scene,facts})=>{judged={text:sceneText(scene),facts};return settle({verdict:'confirmed',checks:[{part:'saved',met:true,source:'text',quote:'Request saved for Sam Lee'}]},{evidence:judged.text});};
+  const verifier=local?undefined:async({scene,facts})=>{judged={text:sceneText(scene),facts};return settle({verdict:'confirmed',checks:[{part:'saved',met:true,source:'text',quote:'Request saved for Sam Lee'}]},{units:evidenceUnits(scene,facts)});};
   const runtime=new ComputerRuntime(store,()=>({}),{planner,verifier});
   runtime.browser=async()=>page;runtime.currentPage=()=>page;
   const {id}=runtime.start('main','Fill in the name Sam Lee and save the request.');await runtime.queue;
