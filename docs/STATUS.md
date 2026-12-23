@@ -1,6 +1,6 @@
 # Implementation status and evidence
 
-Updated December 12, 2026. “Implemented” means code is present in this preview; it does not mean generally qualified, production ready or universally accessible.
+Updated December 23, 2026. “Implemented” means code is present in this preview; it does not mean generally qualified, production ready or universally accessible.
 
 ## BYOK setup and task processing
 
@@ -44,6 +44,21 @@ Details, setup and failure behavior: [LOCAL-DEVELOPMENT](LOCAL-DEVELOPMENT.md).
 Local publication environment: Node 24.22.2, Vite 8.4.2, Playwright 1.66.0 and installed Chrome on macOS. Screenshot reproduction supports Playwright Chromium or an installed Chrome channel. Images and descriptions are in [UI-GALLERY](UI-GALLERY.md).
 
 Earlier local development recorded real browser/search, live voice delegation, native orb controls and synthetic/public-audio speaker smoke checks. Those integration checks were **not rerun in full for this update**. No personal recordings or vault data accompany the repository.
+
+## Combined version, December 23, 2026
+
+This version adds access help ([ACCESS-HELP](ACCESS-HELP.md)), visible full-screen search, the desktop bridge, the approval and privacy hardening from PR #5, and the AI team workflow.
+
+| Check | Result |
+| --- | --- |
+| `npm test` | 94 passed, 0 failed |
+| `npm run build` | Passed |
+| `node scripts/smoke-access.mjs` | Passed in Chromium 160 with synthetic pages |
+| `node scripts/smoke-visible-search.mjs` | Failed once because full screen was not confirmed in time, then passed six runs in a row |
+
+Run on macOS 27.2 with Node 24.22.2. Not tested for this version: live voice, a live model or public website, VoiceOver or other screen readers, the macOS companion, Docker, Windows and Linux.
+
+Known gaps: a computer task is marked done when the planner says so, without an independent check (task C2). Sentinel cannot press or type in the user's own Mac apps (task C1).
 
 ## Outstanding requirements
 
