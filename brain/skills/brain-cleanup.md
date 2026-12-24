@@ -8,7 +8,7 @@ This skill only suggests changes. It never edits, moves or deletes a live file.
 
 1. **Get ready.** Run `git check-ignore brain/proposed/x`. If it prints nothing, stop and ask Allen to have Git ignore `brain/proposed/`.
    *Why:* suggestions can quote private notes, and this repository is public.
-2. **Read the sources.** `brain/inbox.md`, `brain/decisions.md`, the newest entries in the `HANDOFF.md` log, and the newest `*checkpoint*.md` files in `work/`. If this copy sits inside another `work/` folder, look there too. Skip any that are missing and say so. Open another brain page only to check a fact.
+2. **Read the sources.** `brain/inbox.md`, `brain/decisions.md`, the newest entries in the `HANDOFF.md` log, and the newest Sentinel `*checkpoint*.md` files in `work/`. Skip other projects. If this copy sits inside another `work/` folder, look there too. Skip any that are missing and say so. Open another brain page only to check a fact.
    *Why:* recent notes show what changed, and reading everything wastes time.
 3. **Look for three things.**
    - **Outdated or contradicted facts.** Check them against the code, Git or `docs/STATUS.md`. A newer date alone does not make a fact right.
@@ -28,3 +28,5 @@ The suggestions are in `brain/proposed/`, every live file is unchanged, and Alle
 ## Lessons learned
 
 Add new lessons at the top, with a date.
+
+- 2026-12-24: Read only this project's notes. The same folder can hold notes from other projects.

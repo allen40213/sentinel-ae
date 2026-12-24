@@ -27,7 +27,7 @@ Status values: **Ready**, **In progress** (open PR), **Blocked**, **Review** (PR
 
 | ID | Task | Owner | Status | Notes |
 | --- | --- | --- | --- | --- |
-| W1 | Act in the user's own Windows apps: press, type and select by control name through UI Automation, with existing approvals | Unassigned | Backlog | **Now first priority** (Allen, December 24): testing will happen on Windows. Start by getting the current app running there. |
+| W1 | Act in the user's own Windows apps: press, type and select by control name through UI Automation, with existing approvals | Unassigned | Backlog | **Now first priority** (Allen, December 24): testing will happen on Windows. Start by getting the current app running there. Before writing a Windows helper, review the one in PR #3 (`native/windows`). Decision D1 affects this task. |
 | C1 | Act in the user's own Mac apps: press, type and select by control name through macOS Accessibility, with existing approvals | Unassigned | Blocked | Main feature. After W1. Waits for D1. See docs/research/SKYDIVE-FEATURES.md, items 1 and 3. |
 | C2 | Check before "done": look again after every action and judge the result against the request | Claude | Done | Merged December 23 in PR #8. Built by Claude, reviewed by Codex in several rounds. |
 | C3 | Instant takeover: the user's own input pauses the agent, with settings for tremor and switch use | Unassigned | Backlog | After C1. Item 4. |
@@ -57,6 +57,7 @@ Reviewers check the safety rules in `AGENTS.md` first, then tests, then accessib
 
 Newest first. One line per handoff: date, tool, task, what happened, what is next.
 
+- 2026-12-24, Claude: merged the brain folder, its corrections, two skills (`safe-fix`, `brain-cleanup`) and `brain/taste.md` in PRs #9 to #13. Documents only. Next: get the current app running on Windows (W1).
 - 2026-12-24, Claude: corrected the `brain/` pages on `claude/brain-corrections` after Allen reviewed them. Goals and assumptions are now marked, and tools read only the long documents a task needs. "Stop" alone is not an instant voice command yet; see `brain/specs.md`. No code changed. Next: Allen decides what to fix first in the app.
 - 2026-12-24, Claude: added the `brain/` folder and a short `CLAUDE.md`, filled in from an interview with Allen, on `claude/brain-context`. Windows app control (W1) now comes before Mac (C1). Documents only, no code changed. Next: Allen decides on merging.
 - 2026-12-23, Claude: combined the newer local app, PR #5 and PR #6 into `sentinel/one-version`. 94 tests, the build and the browser access check pass. The visible-search check failed once on full screen, then passed six times in a row. Next: Allen merges it, then C2.

@@ -12,8 +12,8 @@ For what Allen loves and rejects, see [taste.md](taste.md).
 
 ## Using other people's work
 
-- 2026-12-24, Allen: Build on proven, highly rated open-source projects. Take the parts that work and combine them, rather than whole projects.
-- Check the license and give credit in [CREDITS](../CREDITS.md).
+- 2026-12-24, Allen: Build on proven, highly rated open-source projects that are still maintained. Take the parts that work and combine them, rather than whole projects.
+- Check the license first, and give credit in [CREDITS](../CREDITS.md).
 - 2026-12-24, Allen: When a part cannot be used directly, study how it works and write our own.
 - See [SKYDIVE-FEATURES](../docs/research/SKYDIVE-FEATURES.md) for parts already reviewed.
 
