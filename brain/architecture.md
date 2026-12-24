@@ -1,6 +1,6 @@
 # Architecture
 
-How Sentinel AE works and why. "Now" means the code does it. "Goal" means Allen wants it and it is not built or not finished. Check [STATUS](../docs/STATUS.md) before calling anything shipped.
+How Sentinel AE works and why. "Now" means the code does it. "Goal" means Allen wants it and it is not built or not finished. "Assumed" means a tool added it and Allen has not confirmed it. Check [STATUS](../docs/STATUS.md) before calling anything shipped.
 
 ## Design philosophy (Allen, 2026-12-24)
 
@@ -8,15 +8,15 @@ How Sentinel AE works and why. "Now" means the code does it. "Goal" means Allen 
 - 2026-12-24: Computer use is the main feature: see the screen, act, check the result, stop safely.
 - 2026-12-24: A screen reader only repeats what is on the screen. Sentinel must also help the person understand it, whether it was written or spoken.
 - 2026-12-24: The person stays in charge. Sentinel asks before it changes how it works for them.
-- 2026-12-24: The quality target is at least 80% as good as ChatGPT Skydive; 90% would be better. How to measure that is not agreed yet.
+- 2026-12-24: The quality target is at least 80% as good as ChatGPT Skydive; 90% would be better. Vague until we agree how to measure it.
 
 ## How it should behave (goals)
 
 - 2026-12-24: **Setup is a conversation.** One question at a time, and each answer shapes the next question, until Sentinel understands what the person needs.
 - 2026-12-24: **Later changes ask first.** If Sentinel notices a new need, it suggests a change and waits for a yes.
 - 2026-12-24: **Reading follows the person.** They select what they want, in the order they want, and hear it. From there they can get a summary, simpler words, or ask questions.
-- 2026-12-24: **When stuck,** try one other way, then say what happened. If the step involves money, messages or deleting, or may already have gone through, stop and ask instead.
-- 2026-12-24: **Memory lasts.** Sentinel remembers everything, so nobody has to repeat themselves. Limits are in [specs](specs.md).
+- 2026-12-24: **When stuck,** try one other way, then say what happened. If the step involves money, messages or deleting, stop and ask instead. The same goes for a step that may already have gone through (existing safety rule).
+- 2026-12-24: **Memory lasts.** Sentinel remembers everything, so nobody has to repeat themselves. Limits are in [specs](specs.md). Not settled: the [PRD](../docs/PRD.md) says raw screen text is not kept.
 
 ## Parts (now, checked in the code 2026-12-24)
 

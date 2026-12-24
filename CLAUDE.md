@@ -26,7 +26,8 @@ Do not load the whole folder. An empty file means "not written yet", not "no rul
 - Date every new fact or decision: `YYYY-MM-DD: ...`. Give the reason for decisions.
 - Keep feature and integration pages to one short page each.
 - Link to `docs/` for detail instead of copying it.
-- This repository is public. The two private files are ignored by Git and exist only on this computer.
+- This repository is public. The two private files are ignored by Git, so they may be missing on
+  another computer. If they are, carry on and keep replies to Allen short and plain.
   Put personal details there and nowhere else. Never put secrets in any `brain/` file.
 
 ## When unsure, ask
