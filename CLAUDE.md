@@ -20,6 +20,7 @@ Do not load the whole folder. An empty file means "not written yet", not "no rul
 | `brain/private.md` (private) | You are about to reply to Allen or plan work with Allen |
 | `brain/features/<name>.md` | The task touches that feature |
 | `brain/integrations/<name>.md` | The task touches that API, MCP server or tool |
+| `brain/skills/<name>.md` | The task matches the skill's one-line description; check with `head -3 brain/skills/*.md` |
 
 ## Keeping the brain useful
 
