@@ -13,7 +13,7 @@ Several AI coding tools work on this repository: Claude Code, Codex/ChatGPT and 
 - **Open a draft pull request early** and fill in `.github/pull_request_template.md` before asking for review.
 - **Update HANDOFF.md on your branch before you finish:** task status, one log line, and anything the next tool must know. Keep the task-specific checkpoint under `work/` as well when working locally; `work/` is not published, so anything another tool needs goes in HANDOFF.md or the pull request.
 - **Keep the task note current.** If `handoffs/<task>.md` exists, update it after every step. You may run out of credits without warning, and the next tool will know only what is written there.
-- **Never merge, push to `main` or force-push.** Allen decides what is merged.
+- **Never merge on your own, and never push to `main` or force-push.** Merge a pull request only when Allen clearly says yes to that one in chat.
 - **Use synthetic data only** in tests, screenshots, logs and pull requests. Never commit keys, personal screen content, claims data or recordings.
 - **Say what you did not test.** Report the OS, browser, model and scope you actually ran.
 
