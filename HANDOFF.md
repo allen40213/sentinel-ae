@@ -2,7 +2,7 @@
 
 **Every AI coding tool reads this file before starting work and updates it before finishing.** This is the shared source of truth for Claude Code, Codex/ChatGPT and Antigravity (Gemini) working on Sentinel AE. Allen (product owner) decides what gets merged.
 
-Last updated: December 23, 2026, by Claude.
+Last updated: December 24, 2026, by Claude.
 
 ## How to use this board
 
@@ -18,7 +18,6 @@ Last updated: December 23, 2026, by Claude.
 
 | Item | What is needed |
 | --- | --- |
-| The one-version pull request (branch `sentinel/one-version`) | Review and merge. It contains the newer app, the PR #5 safety fixes and the PR #6 team workflow, so #5 and #6 can be closed after it merges. **No tool starts new work until then.** Still to try on the Mac: the companion test prompt in PR #5's comments. |
 | Decision D1: PR #1 stack (#1, #3, #4) | PR #1 is a separate Python/Qt implementation (broker, native helpers, accessible navigator) by Devin; #3 and #4 build on it. None of it is in `main`, which is the Node/React app. Decide: merge it alongside, port the useful parts into the Node app, or close it. Until decided, no tool works on that stack. **Advice, December 23:** Codex recommends porting parts, not merging: safety tests first, then focus-safe approvals and stop, the verifier, accessible navigation, then the native helpers. Claude agrees. |
 | Decision D2: what to park | Proposed: pause the hardware track, hide the Docker Linux desktop from end users (keep for developers), and stop saving persistent voice fingerprints. Needs Allen's yes or no (task T10). |
 
@@ -28,8 +27,9 @@ Status values: **Ready**, **In progress** (open PR), **Blocked**, **Review** (PR
 
 | ID | Task | Owner | Status | Notes |
 | --- | --- | --- | --- | --- |
-| C1 | Act in the user's own Mac apps: press, type and select by control name through macOS Accessibility, with existing approvals | Unassigned | Blocked | Main feature, first priority. Second job. Waits for the one-version merge, C2 and D1. See docs/research/SKYDIVE-FEATURES.md, items 1 and 3. |
-| C2 | Check before "done": look again after every action and judge the result against the request | Claude | In review | Branch `claude/C2-check-before-done`. Built by Claude, reviewed by Codex in several rounds. Waits for Allen to approve a pull request. |
+| W1 | Act in the user's own Windows apps: press, type and select by control name through UI Automation, with existing approvals | Unassigned | Backlog | **Now first priority** (Allen, December 24): testing will happen on Windows. Start by getting the current app running there. |
+| C1 | Act in the user's own Mac apps: press, type and select by control name through macOS Accessibility, with existing approvals | Unassigned | Blocked | Main feature. After W1. Waits for D1. See docs/research/SKYDIVE-FEATURES.md, items 1 and 3. |
+| C2 | Check before "done": look again after every action and judge the result against the request | Claude | Done | Merged December 23 in PR #8. Built by Claude, reviewed by Codex in several rounds. |
 | C3 | Instant takeover: the user's own input pauses the agent, with settings for tremor and switch use | Unassigned | Backlog | After C1. Item 4. |
 | C4 | Speak through the user's screen reader without moving focus | Unassigned | Backlog | After C1. Items 5 and 6. |
 | T1 | Contextual screen reader, browser first: combine accessibility tree and screenshot, "what matters here" summary, user reading order, ask-anything about the screen, flag unlabeled or skipped elements | Claude | Ready | Core of the product vision. Defines the screen-description contract that T4 uses. |
@@ -57,6 +57,7 @@ Reviewers check the safety rules in `AGENTS.md` first, then tests, then accessib
 
 Newest first. One line per handoff: date, tool, task, what happened, what is next.
 
+- 2026-12-24, Claude: added the `brain/` folder and a short `CLAUDE.md`, filled in from an interview with Allen, on `claude/brain-context`. Windows app control (W1) now comes before Mac (C1). Documents only, no code changed. Next: Allen decides on merging.
 - 2026-12-23, Claude: combined the newer local app, PR #5 and PR #6 into `sentinel/one-version`. 94 tests, the build and the browser access check pass. The visible-search check failed once on full screen, then passed six times in a row. Next: Allen merges it, then C2.
 - 2026-12-23, Claude: C2 on `claude/C2-check-before-done`. Before "done", a separate check judges the goal against a fresh look at the screen, blind to the planner's steps; code confirms its quotes are whole lines on screen, rejects failure wording, picture-only proof and a screen that changed during checking. Otherwise the task is `unconfirmed` and says so first. A false claim goes back to work at most twice. Also: scroll and key steps report `screenChanged`, status shows only the asking conversation, and a stop just before an approved desktop input sends nothing. Codex reviewed in several rounds; see the branch commits. 113 tests, build, `smoke-verify` (also with the local model judging: right on all three practice pages), `smoke-access` and `smoke-visible-search` (usually; its full-screen timing check sometimes fails, as it did before C2) pass. Not tested: hosted mode checking, voice reading of `unconfirmed`, VoiceOver, the Linux desktop. Next: Allen approves a PR, then C1.
 - 2026-12-23, Claude: added `scripts/ai-team.mjs` (ask the other tools, pass tasks on when credits run out) and Skydive research; put computer use (C1 to C4) first.

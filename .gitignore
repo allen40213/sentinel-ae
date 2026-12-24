@@ -43,3 +43,7 @@ public/ort/
 test-results/
 playwright-report/
 node_modules
+
+# Private brain notes: stay on this computer
+brain/private.md
+brain/inbox.md
