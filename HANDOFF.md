@@ -12,7 +12,7 @@ Last updated: December 24, 2026, by Claude.
 4. Create your branch: `<tool>/<task-id>-<short-name>`, for example `claude/T1-contextual-reader`, `codex/T2-cognitive-mode`, `gemini/T6-switch-access`.
 5. Open a **draft** pull request early, so the other tools can see the task is in progress.
 6. Before you finish: run `npm test` and `npm run build`, fill in the pull request template, and update this file on your branch: task status, a line in the log, and anything the next tool needs.
-7. Never merge, never push to `main`, never force-push someone else's branch.
+7. Never merge without Allen's clear yes, never push to `main`, never force-push. See `AGENTS.md`.
 
 ## Waiting on Allen
 
