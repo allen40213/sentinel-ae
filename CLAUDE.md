@@ -14,6 +14,7 @@ Do not load the whole folder. An empty file means "not written yet", not "no rul
 | --- | --- |
 | `brain/architecture.md` | The task changes how parts work or fit together |
 | `brain/conventions.md` | You are writing or reviewing code or user-facing text |
+| `brain/taste.md` | You are designing or writing anything people will see or hear |
 | `brain/specs.md` | The task touches platforms, dependencies, security or accessibility |
 | `brain/decisions.md` | You need to know why something was chosen, or are about to change it |
 | `brain/inbox.md` (private) | You are adding or sorting quick bug notes and ideas |

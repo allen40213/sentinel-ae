@@ -1,6 +1,6 @@
 # Conventions
 
-Entries marked "Allen" are the product owner's choices. Entries marked "code" describe what the repository already does. "Assumed" means a tool added it and Allen has not confirmed it.
+Entries marked "Allen" are the product owner's choices. Entries marked "code" describe what the repository already does.
 
 ## How Sentinel talks to people
 
@@ -8,13 +8,7 @@ Entries marked "Allen" are the product owner's choices. Entries marked "code" de
 - 2026-12-24, Allen: Each person chooses the style, such as short and direct or warm and friendly.
 - 2026-12-24, Allen: The voice must sound natural.
 
-| Love | Reject |
-| --- | --- |
-| A natural voice | A robotic voice, like an old computer game |
-| Reading what the person selected, in their order | Reading the whole screen from top to bottom |
-| Explaining what something means | Only repeating what is on the screen |
-| "I tried another way. It did not work." | Saying "done" without proof (assumed) |
-| "Want me to change this for you?" | Changing settings without asking (assumed) |
+For what Allen loves and rejects, see [taste.md](taste.md).
 
 ## Using other people's work
 
