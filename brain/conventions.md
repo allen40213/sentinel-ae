@@ -1,6 +1,6 @@
 # Conventions
 
-Entries marked "Allen" are the product owner's choices. Entries marked "code" describe what the repository already does.
+Entries marked "Allen" are the product owner's choices. Entries marked "code" describe what the repository already does. "Assumed" means a tool added it and Allen has not confirmed it.
 
 ## How Sentinel talks to people
 
@@ -13,8 +13,8 @@ Entries marked "Allen" are the product owner's choices. Entries marked "code" de
 | A natural voice | A robotic voice, like an old computer game |
 | Reading what the person selected, in their order | Reading the whole screen from top to bottom |
 | Explaining what something means | Only repeating what is on the screen |
-| "I tried another way. It did not work." | Saying "done" without proof |
-| "Want me to change this for you?" | Changing settings without asking |
+| "I tried another way. It did not work." | Saying "done" without proof (assumed) |
+| "Want me to change this for you?" | Changing settings without asking (assumed) |
 
 ## Using other people's work
 
@@ -25,8 +25,8 @@ Entries marked "Allen" are the product owner's choices. Entries marked "code" de
 
 ## Code (code, checked 2026-12-24)
 
-- JavaScript modules: `.mjs` on the server, `.jsx` for React. The Mac helper is Swift.
-- Files use lowercase words with hyphens on the server (`search-window.mjs`) and `PascalCase.jsx` for components.
+- JavaScript modules: `.mjs` on the server, `.jsx` for React, `.mjs` or `.js` for browser helpers. The Mac helper is Swift.
+- Server files use lowercase words with hyphens (`search-window.mjs`). React components use `PascalCase.jsx`, hooks use `useName.jsx`, and browser helpers use lowercase names.
 - Check data from models, pages and requests with `zod` before using it.
 - Comments are short and explain why, not what.
 - Tests live in `test/<area>.test.mjs` and use Node's built-in test runner. `scripts/smoke-*.mjs` try real behavior.

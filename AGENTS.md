@@ -1,6 +1,6 @@
 # Sentinel AE coding instructions
 
-Read README.md, docs/PRD.md, docs/PLATFORMS.md, docs/ROADMAP.md, and any current task checkpoint before implementation. The repository contains a React/Node development preview. Also read docs/STATUS.md, docs/PRODUCT-DIRECTION.md and docs/decisions/0001-local-preview.md; do not describe a planned or unqualified feature as shipped.
+Before implementation, read HANDOFF.md, any current task checkpoint, and the `brain/` pages your task needs ([CLAUDE.md](CLAUDE.md) lists them). Then read only the parts of the longer documents that your task touches: README.md, docs/PRD.md, docs/PLATFORMS.md, docs/ROADMAP.md, docs/PRODUCT-DIRECTION.md and docs/decisions/. Check docs/STATUS.md before describing what works. The repository contains a React/Node development preview; do not describe a planned or unqualified feature as shipped.
 
 ## Working as part of the AI team
 
