@@ -18,7 +18,7 @@ This page is public. Never describe a real, unfixed weakness here.
    *Why:* real secrets can leak through tests and logs, and a test that cannot fail proves nothing.
 6. **Show Allen a short summary and the diff.** Include what the fix can miss.
    *Why:* Allen decides, and needs the limits as well as the good news.
-7. **After a yes, update the local app.** Check that nothing is running, back up the old files, run the tests, restart, and confirm it works.
+7. **After a yes, update the local app.** Follow [update-local-app](update-local-app.md).
    *Why:* the fix protects nobody until the running app has it, and a backup makes it easy to go back.
 8. **Check old data read-only.** Report counts, never the content. Ask before changing or deleting anything.
    *Why:* a fix for new data does not clean old data, and printing it would be another leak.

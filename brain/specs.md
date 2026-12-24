@@ -6,7 +6,7 @@
 
 - 2026-12-24: Code is written on a Mac and tested on Windows.
 - 2026-12-24: Control of the person's own apps comes to **Windows first, then Mac**. Linux is still required for general release.
-- Nothing has been tested on Windows yet (as of 2026-12-24).
+- 2026-12-24: The current app has not been tested on Windows. The older Python version has a Windows helper with one test report, in open PR #3.
 
 ## Accessibility
 
@@ -40,7 +40,7 @@
 ## Dependencies
 
 - Node 24 is the tested version. Exact packages are in `package-lock.json`.
-- 2026-12-24: Prefer proven, highly rated, maintained open-source projects. Check the license first.
+- 2026-12-24: Choosing open-source parts: see [conventions](conventions.md).
 - Sentinel is Apache-2.0. Do not copy GPL or AGPL code into it (from the Skydive research).
 
 ## Security
